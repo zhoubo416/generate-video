@@ -110,9 +110,9 @@ status 状态机：`new → script → images → audio → draft → done`
 ```
 
 字段说明：
-- `charCount`：字符数，用于阶段3前估算总配音时长，帮助用户预估成本和耗时。中文朗读约 4 字/秒。
-- `imagePath`/`audioPath`：空字符串表示未生成。用于判断断点续传——已有值的段跳过生成。
-- `audioDuration`：TTS 生成后从 MP3 文件读取的实际秒数。阶段4以此编排时间轴。
+- `charCount`：字符数，后端从 content 实际计算（非 AI 估算），用于阶段3前预估总配音时长。中文朗读约 4 字/秒。
+- `imagePath`/`audioPath`：空字符串表示未生成（初始值 `""`）。用于判断断点续传——已有值的段跳过生成。文件命名规则：`images/<index两位补零>_<sanitized_title>.png` 和 `audio/<index两位补零>_<sanitized_title>.mp3`
+- `audioDuration`：初始值 `0`，TTS 生成后从 MP3 文件读取实际秒数写入。阶段4以此编排时间轴。
 
 ## Server Routes API
 
@@ -139,9 +139,12 @@ status 状态机：`new → script → images → audio → draft → done`
   - `event: progress` / `data: { "segIndex": 0, "status": "processing" }` — 开始处理某段
   - `event: progress` / `data: { "segIndex": 0, "status": "done" }` — 某段完成
   - `event: progress` / `data: { "segIndex": 0, "status": "error", "error": "..." }` — 某段失败
-  - `event: complete` / `data: { "success": true, "totalDone": 12, "totalFailed": 3 }` — 全部处理完毕
+  - `event: complete` / `data: { "finished": true, "totalDone": 12, "totalFailed": 0 }` — 全部处理完毕
+- 单段重新生成端点（`:segIndex`）返回简单 JSON：`{ success: true, segIndex: 0 }` 或 `{ success: false, error: "..." }`
 - 前端实时展示每段处理状态（等待中 / 生成中 / 已完成 / 失败）
 - 生成过程中同时更新 script.json 的 imagePath/audioPath，支持断点续传
+- 若上一个阶段未完成（status 不匹配），直接调用生成 API 返回 400
+- status 更新端点校验：仅允许按 `new → script → images → audio → draft → done` 顺序逐级前进，跳级返回 400
 
 ### 常规 API
 
@@ -175,7 +178,6 @@ status 状态机：`new → script → images → audio → draft → done`
 - 认证：Bearer API Key（环境变量 `ARK_API_KEY`）
 - system prompt 包含：人物介绍视频文案生成的角色设定、输出 JSON 格式要求
 - user prompt：「请生成关于 {人名} 的介绍视频文案。补充要求：{补充说明}」
-- 所有火山引擎服务共用同一个 `ARK_API_KEY`
 
 ### 图片生成 (Seedream)
 - 端点：`POST https://ark.cn-beijing.volces.com/api/v3/images/generations`
