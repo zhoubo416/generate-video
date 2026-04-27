@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { useProjectStore } from '~~/stores/project'
+
+const route = useRoute()
+const store = useProjectStore()
+const { project, segments, loading, currentStage, canAdvance } = storeToRefs(store)
+
+const generating = ref(false)
+const error = ref('')
+
+onMounted(() => {
+  store.fetchProject(route.params.id as string)
+})
+
+async function generateScript() {
+  generating.value = true
+  error.value = ''
+  try {
+    const { api } = await import('~~/utils/api')
+    const res = await api.generateScript(project.value!.id)
+    if (res.success) {
+      await store.fetchProject(project.value!.id)
+    } else {
+      error.value = res.error || '文案生成失败'
+    }
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    generating.value = false
+  }
+}
+
+async function generateImages() {
+  generating.value = true
+  error.value = ''
+  try { await store.generateImages() } catch (e: any) { error.value = e.message }
+  finally { generating.value = false }
+}
+
+async function generateAudio() {
+  generating.value = true
+  error.value = ''
+  try { await store.generateAudio() } catch (e: any) { error.value = e.message }
+  finally { generating.value = false }
+}
+
+async function generateDraft() {
+  generating.value = true
+  error.value = ''
+  try {
+    const { api } = await import('~~/utils/api')
+    const res = await api.generateDraft(project.value!.id)
+    if (res.success) { await store.fetchProject(project.value!.id) }
+    else { error.value = res.error || '草稿生成失败' }
+  } catch (e: any) { error.value = e.message }
+  finally { generating.value = false }
+}
+
+async function advance() {
+  const stageMap: Record<string, string> = {
+    new: 'script', script: 'images', images: 'audio', audio: 'draft', draft: 'done',
+  }
+  const next = stageMap[currentStage.value]
+  if (next) await store.updateStatus(next)
+}
+
+async function redoStage() {
+  switch (currentStage.value) {
+    case 'new': await generateScript(); break
+    case 'script': await generateImages(); break
+    case 'images': await generateAudio(); break
+    case 'audio': await generateDraft(); break
+  }
+}
+</script>
+
+<template>
+  <div v-if="loading" class="text-center py-20 text-gray-500">加载中...</div>
+  <div v-else-if="!project" class="text-center py-20 text-gray-500">项目不存在</div>
+
+  <div v-else>
+    <div class="flex items-center gap-4 mb-8">
+      <NuxtLink to="/" class="text-gray-500 hover:text-gray-300 transition-colors">← 返回</NuxtLink>
+      <h1 class="text-2xl font-semibold">{{ project.name }}</h1>
+      <span class="px-2 py-0.5 rounded-full text-xs" :class="{
+        'bg-blue-900 text-blue-300': currentStage === 'new',
+        'bg-yellow-900 text-yellow-300': currentStage === 'script',
+        'bg-purple-900 text-purple-300': currentStage === 'images',
+        'bg-green-900 text-green-300': currentStage === 'audio',
+        'bg-teal-900 text-teal-300': currentStage === 'draft',
+        'bg-gray-700 text-gray-300': currentStage === 'done',
+      }">{{ currentStage }}</span>
+    </div>
+
+    <div class="flex gap-6">
+      <StageTabs :current="currentStage" :stage-order="(store.stageOrder as unknown as string[])" class="shrink-0" />
+
+      <div class="flex-1 min-w-0">
+        <div v-if="currentStage === 'new'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
+          <p class="text-gray-400 mb-4">点击按钮开始生成介绍文案</p>
+          <button
+            class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-medium transition-colors disabled:opacity-50"
+            :disabled="generating" @click="generateScript"
+          >
+            {{ generating ? '生成中...' : '开始生成文案' }}
+          </button>
+        </div>
+
+        <ScriptStage v-if="currentStage === 'script'" :segments="segments" :project-id="project.id" @refresh="store.fetchProject(project.id)" />
+        <ImagesStage v-if="currentStage === 'images'" :segments="segments" :project-id="project.id" :progress="store.segProgress" @regenerate="(idx: number) => store.regenerateImage(idx)" />
+        <AudioStage v-if="currentStage === 'audio'" :segments="segments" :project-id="project.id" :progress="store.segProgress" @regenerate="(idx: number) => store.regenerateAudio(idx)" />
+        <DraftStage v-if="currentStage === 'draft'" :project-id="project.id" />
+
+        <div v-if="currentStage === 'done'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
+          <p class="text-green-400 text-lg mb-2">草稿生成完毕</p>
+          <p class="text-gray-500">请到 data/projects/{{ project.id }}/draft/ 目录找到剪映草稿文件</p>
+        </div>
+
+        <p v-if="error" class="mt-4 text-red-400 text-sm">{{ error }}</p>
+
+        <div v-if="currentStage !== 'done' && currentStage !== 'new'" class="mt-6 flex gap-3">
+          <button class="px-4 py-2 border border-gray-700 hover:border-gray-500 rounded-lg text-gray-300 transition-colors" :disabled="generating" @click="redoStage">重新生成</button>
+          <button class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50" :disabled="!canAdvance || generating" @click="advance">确认进入下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
