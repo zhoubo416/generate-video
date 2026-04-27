@@ -34,7 +34,8 @@ new → 阶段1: 文案 → 阶段2: 图片 → 阶段3: 音频 → 阶段4: 草
 
 ### 阶段1：文案生成
 - 调用豆包大模型，根据人名 + 用户补充说明生成结构化介绍文案
-- 用户补充说明（如「重点讲他的创业经历」）直接拼入 system prompt 作为风格/重点引导
+- system prompt：角色设定 + JSON 输出格式要求（固定，不随输入变化）
+- user prompt：「请生成关于 {人名} 的介绍视频文案。补充要求：{补充说明}」（若补充说明为空，省略补充要求）
 - 输出 ~10-15 个段落，每段 2-3 分钟内容
 - 每段包含：标题、正文、charCount（用于估算配音时长：中文约 4 字/秒）、图片描述 prompt
 - 前端以 Markdown 展示，可编辑后确认
@@ -62,7 +63,7 @@ new → 阶段1: 文案 → 阶段2: 图片 → 阶段3: 音频 → 阶段4: 草
 
 ### 项目文件结构
 ```
-/data/projects/<project-id>/
+data/projects/<project-id>/
   ├── project.json       # 项目元信息
   ├── script.json        # 文案（分段+素材映射）
   ├── images/            # 生成的图片素材
@@ -129,7 +130,22 @@ status 状态机：`new → script → images → audio → draft → done`
 | `POST` | `/api/projects/:id/generate/draft` | 阶段4：生成剪映草稿 |
 | `PUT` | `/api/projects/:id/status` | 更新项目状态（阶段确认） |
 
-所有 API 返回 JSON：`{ success: boolean, data?: ..., error?: string }`
+### 批量生成的进度协议
+
+图片和音频批量生成（阶段2/3）使用 SSE（Server-Sent Events）推送进度：
+
+- 请求：`POST /api/projects/:id/generate/images`，请求头 `Accept: text/event-stream`
+- 响应：SSE 事件流
+  - `event: progress` / `data: { "segIndex": 0, "status": "processing" }` — 开始处理某段
+  - `event: progress` / `data: { "segIndex": 0, "status": "done" }` — 某段完成
+  - `event: progress` / `data: { "segIndex": 0, "status": "error", "error": "..." }` — 某段失败
+  - `event: complete` / `data: { "success": true, "totalDone": 12, "totalFailed": 3 }` — 全部处理完毕
+- 前端实时展示每段处理状态（等待中 / 生成中 / 已完成 / 失败）
+- 生成过程中同时更新 script.json 的 imagePath/audioPath，支持断点续传
+
+### 常规 API
+
+所有非 SSE 的 API 返回 JSON：`{ success: boolean, data?: ..., error?: string }`
 
 ## 前端路由
 
@@ -158,7 +174,8 @@ status 状态机：`new → script → images → audio → draft → done`
 - 模型：`doubao-seed-1.6`
 - 认证：Bearer API Key（环境变量 `ARK_API_KEY`）
 - system prompt 包含：人物介绍视频文案生成的角色设定、输出 JSON 格式要求
-- user prompt：人名 + 补充说明
+- user prompt：「请生成关于 {人名} 的介绍视频文案。补充要求：{补充说明}」
+- 所有火山引擎服务共用同一个 `ARK_API_KEY`
 
 ### 图片生成 (Seedream)
 - 端点：`POST https://ark.cn-beijing.volces.com/api/v3/images/generations`
@@ -166,9 +183,10 @@ status 状态机：`new → script → images → audio → draft → done`
 - 每张图按 1080p 生成
 
 ### 语音合成 (Seed-TTS)
-- 端点：火山引擎语音合成服务
+- 端点：`POST https://openspeech.bytedance.com/api/v1/tts`
 - 默认男声播报风格
 - 输出 MP3 格式
+- 所有火山引擎服务共用同一个 `ARK_API_KEY`
 
 ## 剪映草稿生成 (Python 子进程)
 
