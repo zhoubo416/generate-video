@@ -77,8 +77,8 @@ npx nuxi@latest init . --packageManager npm
 - [ ] **Step 2: Install dependencies**
 
 ```bash
-npm install pinia
-npm install -D @types/node
+npm install pinia @pinia/nuxt
+npm install -D @types/node @nuxtjs/tailwindcss
 ```
 
 - [ ] **Step 3: Create `.env` file**
@@ -99,7 +99,7 @@ data/
 ```typescript
 export default defineNuxtConfig({
   devtools: { enabled: true },
-  modules: ['@pinia/nuxt'],
+  modules: ['@pinia/nuxt', '@nuxtjs/tailwindcss'],
   runtimeConfig: {
     arkApiKey: process.env.ARK_API_KEY || '',
   },
@@ -773,12 +773,9 @@ import { createSSEStream } from '~~/server/utils/sse'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-async function getAudioDuration(filePath: string): Promise<number> {
-  // Simple MP3 duration estimation: parse MP3 frames
-  // For MVP, use a rough estimate based on Chinese speech rate (~4 chars/sec)
-  // A more accurate approach would use a library like music-metadata
-  return 0 // placeholder - see note below
-}
+// Duration is estimated from character count (Chinese ~4 chars/sec).
+// This avoids MP3 parsing overhead and is accurate enough for timeline assembly.
+// A more precise approach would use music-metadata or similar, but adds dependency weight.
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
@@ -1214,6 +1211,7 @@ function fetchSSE(
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
+    let eventType = ''
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
@@ -1222,17 +1220,18 @@ function fetchSSE(
       buffer = lines.pop() || ''
       for (const line of lines) {
         if (line.startsWith('event: ')) {
-          const eventType = line.slice(7).trim()
+          eventType = line.slice(7).trim()
           continue
         }
         if (line.startsWith('data: ')) {
           try {
             const data = JSON.parse(line.slice(6))
-            if (data.finished !== undefined) {
+            if (eventType === 'complete' || data.finished !== undefined) {
               onComplete(data)
             } else {
               onProgress(data)
             }
+            eventType = ''
           } catch {}
         }
       }
@@ -1940,7 +1939,7 @@ const editContent = ref('')
 function startEdit() {
   editContent.value = JSON.stringify(
     {
-      personName: props.segments[0]?.personName || '',
+      personName: '',  // preserved from server-side
       segments: props.segments.map(s => ({
         title: s.title,
         content: s.content,
