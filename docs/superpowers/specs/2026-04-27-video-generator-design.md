@@ -27,30 +27,36 @@ Nuxt App
 4 个阶段，每阶段完成后用户确认再进入下一阶段：
 
 ```
-阶段1: 文案生成 → 阶段2: 图片生成 → 阶段3: 音频生成 → 阶段4: 草稿打包
+new → 阶段1: 文案 → 阶段2: 图片 → 阶段3: 音频 → 阶段4: 草稿 → done
 ```
 
+每阶段完成后更新 project.status，支持断点续传：若服务重启，根据 status 定位未完成的阶段，已生成的素材不会丢失，未完成的段落按 `imagePath`/`audioPath` 是否为空判断。
+
 ### 阶段1：文案生成
-- 调用豆包大模型，根据人名生成结构化的介绍文案
+- 调用豆包大模型，根据人名 + 用户补充说明生成结构化介绍文案
+- 用户补充说明（如「重点讲他的创业经历」）直接拼入 system prompt 作为风格/重点引导
 - 输出 ~10-15 个段落，每段 2-3 分钟内容
-- 每段包含：标题、正文、预估字数、图片描述 prompt
-- 前端以 Markdown 展示，可编辑
+- 每段包含：标题、正文、charCount（用于估算配音时长：中文约 4 字/秒）、图片描述 prompt
+- 前端以 Markdown 展示，可编辑后确认
 
 ### 阶段2：图片生成
-- 根据每段的图片 prompt 调用 Seedream 生成配图
+- 根据每段的 imagePrompt 调用 Seedream 生成配图
 - 每段生成 1 张对应图片
-- 前端图片网格预览，可单独重新生成
+- 前端图片网格预览，可单独重新生成某张
+- 每张图片生成成功后立即写入 images/ 目录，更新 script.json 中对应段的 imagePath
+- 若部分图片生成失败，已成功的图片保留，只重试失败的
 
 ### 阶段3：音频生成
-- 每段文案调用 Seed-TTS 生成配音朗读
-- 生成分段 MP3 文件
-- 前端音频播放列表预览
+- 每段文案调用 Seed-TTS 生成配音，使用默认男声（可后续添加声音选择）
+- 生成分段 MP3 文件，写入 audio/ 目录
+- TTS 返回后读取音频文件获取实际时长（audioDuration），写入 script.json 对应段
+- 前端音频播放列表预览，可单独重新生成某段
+- audioDuration 是阶段4时间轴编排的关键输入
 
 ### 阶段4：草稿打包
-- Node.js spawn Python 脚本
-- Python 脚本读取 script.json + 素材文件，调用 pyJianYingDraft
-- 编排时间轴：音频片段对齐 + 图片片段对齐 + 字幕生成
-- 输出剪映草稿目录（draft_content.json + materials/）
+- Node.js spawn Python 脚本，传入 script.json 路径、素材目录路径、输出目录路径
+- Python 脚本生成剪映草稿，具体逻辑见下方「剪映草稿生成」
+- 前端展示结果状态和草稿路径
 
 ## 数据模型
 
@@ -58,7 +64,7 @@ Nuxt App
 ```
 /data/projects/<project-id>/
   ├── project.json       # 项目元信息
-  ├── script.json        # 文案（分段+字幕时间轴）
+  ├── script.json        # 文案（分段+素材映射）
   ├── images/            # 生成的图片素材
   ├── audio/             # 生成的配音素材
   └── draft/             # 输出的剪映草稿
@@ -69,10 +75,19 @@ Nuxt App
 {
   "id": "uuid",
   "name": "人物名",
-  "status": "script | images | audio | draft | done",
+  "status": "new | script | images | audio | draft | done",
+  "supplementary": "用户补充说明（可选）",
   "createdAt": "ISO timestamp"
 }
 ```
+
+status 状态机：`new → script → images → audio → draft → done`
+- `new`：项目已创建，尚未开始生成
+- `script`：文案已生成确认
+- `images`：图片已全部生成
+- `audio`：音频已全部生成
+- `draft`：剪映草稿已生成
+- `done`：用户已获取最终输出（标记完成）
 
 ### script.json
 ```json
@@ -93,6 +108,29 @@ Nuxt App
 }
 ```
 
+字段说明：
+- `charCount`：字符数，用于阶段3前估算总配音时长，帮助用户预估成本和耗时。中文朗读约 4 字/秒。
+- `imagePath`/`audioPath`：空字符串表示未生成。用于判断断点续传——已有值的段跳过生成。
+- `audioDuration`：TTS 生成后从 MP3 文件读取的实际秒数。阶段4以此编排时间轴。
+
+## Server Routes API
+
+| Method | Path | 说明 |
+|--------|------|------|
+| `GET` | `/api/projects` | 获取所有项目列表 |
+| `POST` | `/api/projects` | 创建新项目 { name, supplementary } |
+| `GET` | `/api/projects/:id` | 获取项目详情（含 script.json） |
+| `POST` | `/api/projects/:id/generate/script` | 阶段1：生成文案 |
+| `PUT` | `/api/projects/:id/script` | 更新文案（用户编辑后） |
+| `POST` | `/api/projects/:id/generate/images` | 阶段2：生成所有图片 |
+| `POST` | `/api/projects/:id/generate/images/:segIndex` | 阶段2：重新生成单张图片 |
+| `POST` | `/api/projects/:id/generate/audio` | 阶段3：生成所有音频 |
+| `POST` | `/api/projects/:id/generate/audio/:segIndex` | 阶段3：重新生成单段音频 |
+| `POST` | `/api/projects/:id/generate/draft` | 阶段4：生成剪映草稿 |
+| `PUT` | `/api/projects/:id/status` | 更新项目状态（阶段确认） |
+
+所有 API 返回 JSON：`{ success: boolean, data?: ..., error?: string }`
+
 ## 前端路由
 
 | 路由 | 页面 |
@@ -105,45 +143,82 @@ Nuxt App
 - 顶部「新建项目」按钮
 
 ### 项目详情页
-- 左侧：4 阶段面板标签（高亮当前阶段）
+- 左侧：5 个阶段面板标签（new/script/images/audio/draft，高亮当前阶段）
 - 右侧：预览/编辑区
-- 阶段操作按钮：「确认进入下一步」「重新生成」
+- 阶段操作按钮：「重新生成」「确认进入下一步」
 
 ### 新建项目
-- 弹窗输入：人名 + 可选补充说明
-- 提交后自动进入阶段1
+- 弹窗输入：人名（必填）+ 补充说明（选填，如「重点讲他的创业经历」）
+- 提交后创建项目（status=new），跳转到项目详情页
 
 ## 火山引擎 API 集成
 
 ### 豆包文案生成
 - 端点：`POST https://ark.cn-beijing.volces.com/api/v3/chat/completions`
 - 模型：`doubao-seed-1.6`
-- 认证：Bearer API Key
+- 认证：Bearer API Key（环境变量 `ARK_API_KEY`）
+- system prompt 包含：人物介绍视频文案生成的角色设定、输出 JSON 格式要求
+- user prompt：人名 + 补充说明
 
 ### 图片生成 (Seedream)
 - 端点：`POST https://ark.cn-beijing.volces.com/api/v3/images/generations`
 - 模型：`doubao-seedream-4-5-251128`
+- 每张图按 1080p 生成
 
 ### 语音合成 (Seed-TTS)
-- 端点：`POST https://openspeech.bytedance.com/api/v1/tts`
-- 模型：`doubao-tts`
+- 端点：火山引擎语音合成服务
+- 默认男声播报风格
+- 输出 MP3 格式
 
-## 剪映草稿生成
+## 剪映草稿生成 (Python 子进程)
 
-- 通过 `child_process.spawn` 调用 Python 脚本
-- Python 依赖：`pyJianYingDraft`
-- 脚本输入：`script.json` 路径 + 素材目录路径
-- 脚本输出：剪映草稿目录
-- 时间轴编排逻辑：图片段 = 对应音频段时长，字幕与音频时间对齐
+### CLI 契约
+```
+python scripts/generate_draft.py \
+  --script <script.json路径> \
+  --images <images目录路径> \
+  --audio <audio目录路径> \
+  --output <输出草稿目录路径>
+```
+
+- 退出码 0 = 成功，非 0 = 失败
+- stdout 输出 JSON：`{ "success": true, "draftPath": "..." }` 或 `{ "success": false, "error": "..." }`
+- stderr 输出调试日志
+- 超时限制：60 秒
+
+### 时间轴编排逻辑
+1. 创建 3 条轨道：video（图片）、audio（配音）、text（字幕）
+2. 遍历 script.json 的 segments：
+   - 音频段：时长 = audioDuration，顺序排列
+   - 图片段：时长 = 对应音频段时长，顺序排列
+   - 字幕段：内容 = content 文本，时长 = 对应音频段时长，使用 `import_srt` 风格按时间排列
+3. 字幕实现方式：将每段 content 文本按音频时长创建 Text_segment，通过 pyJianYingDraft 添加到 text 轨道，时长与对应音频段对齐
+
+### 环境检查
+- 启动时执行 `python -c "import pyJianYingDraft"` 验证环境
+- 若不可用，前端展示配置提示
 
 ## 错误处理
 
-- 火山引擎 API 调用失败：重试 3 次，失败后展示错误信息
-- Python 环境检查：启动时验证 Python + pyJianYingDraft 可用
-- 文件系统：确保 `data/` 目录可读写
+### API 调用
+- 火山引擎 API：单次失败重试 3 次（间隔 2s/4s/8s 指数退避），全失败后返回错误信息给前端
+- 批量生成（图片/音频）：单段失败不影响其他段，已成功的保留。前端展示每段状态（生成中/成功/失败），失败段可单独重试
+
+### Python 子进程
+- 超时 60 秒自动 kill
+- 非零退出码：读取 stderr 返回错误信息
+- Python 环境缺失：首次启动检查，不可用时在阶段4展示明确的安装指引
+
+### 文件系统
+- `data/` 目录创建失败：启动时检查并尝试创建，失败则阻止启动
+
+### 输入校验
+- 人名为空：前端表单校验，阻止提交
+- 项目不存在（访问不存在的 ID）：返回 404
 
 ## 非功能需求
 
 - 个人使用，无需鉴权
 - 本地部署，单用户
 - 素材文件存储于本地文件系统
+- API Key 通过 `.env` 文件配置
