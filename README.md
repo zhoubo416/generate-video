@@ -21,7 +21,7 @@
 
 ```bash
 npm install
-pip install pyJianYingDraft
+pip3 install pyJianYingDraft
 ```
 
 ### 配置
