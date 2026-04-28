@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import os from 'node:os'
 import path from 'node:path'
 import {
   getProject, getScript, projectDirPath,
@@ -21,7 +22,7 @@ export async function generateDraft(
   // Draft name in 剪映 (use person name)
   const config = useRuntimeConfig()
   const draftDir = (config.jianyingDraftDir as string) ||
-    path.join(require('node:os').homedir(), 'Movies/JianyingPro/User Data/Projects/com.liveditor.draft')
+    path.join(os.homedir(), 'Movies/JianyingPro/User Data/Projects/com.liveditor.draft')
   const draftName = `${project.name}介绍视频`
 
   const pyScript = path.resolve(process.cwd(), 'scripts/generate_draft.py')
