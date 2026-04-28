@@ -9,7 +9,7 @@ const emit = defineEmits<{ regenerate: [segIndex: number] }>()
 function imageUrl(seg: any) {
   if (!seg.imagePath) return ''
   const filename = seg.imagePath.replace(/^images\//, '')
-  return `/api/files/${props.projectId}/images/${filename}`
+  return `/api/files/${props.projectId}/images/${encodeURIComponent(filename)}`
 }
 </script>
 
