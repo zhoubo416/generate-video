@@ -10,5 +10,6 @@ export default defineNuxtConfig({
     ttsAppId: process.env.TTS_APP_ID || '',
     ttsAccessToken: process.env.TTS_ACCESS_TOKEN || '',
     ttsVoiceType: process.env.TTS_VOICE_TYPE || 'zh_male_qingrun',
+    jianyingDraftDir: process.env.JIANYING_DRAFT_DIR || '',
   },
 })

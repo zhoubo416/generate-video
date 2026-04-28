@@ -1,9 +1,8 @@
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import {
-  getProject, getScript, projectDirPath, draftDir,
+  getProject, getScript, projectDirPath,
 } from './projectStore'
-import fs from 'node:fs/promises'
 
 export async function generateDraft(
   id: string
@@ -18,9 +17,12 @@ export async function generateDraft(
   const scriptPath = path.join(projDir, 'script.json')
   const imagesPath = path.join(projDir, 'images')
   const audioPath = path.join(projDir, 'audio')
-  const outputPath = draftDir(id)
 
-  await fs.mkdir(outputPath, { recursive: true })
+  // Draft name in 剪映 (use person name)
+  const config = useRuntimeConfig()
+  const draftDir = (config.jianyingDraftDir as string) ||
+    path.join(require('node:os').homedir(), 'Movies/JianyingPro/User Data/Projects/com.liveditor.draft')
+  const draftName = `${project.name}介绍视频`
 
   const pyScript = path.resolve(process.cwd(), 'scripts/generate_draft.py')
 
@@ -30,7 +32,8 @@ export async function generateDraft(
       '--script', scriptPath,
       '--images', imagesPath,
       '--audio', audioPath,
-      '--output', outputPath,
+      '--output', draftName,
+      '--draft-dir', draftDir,
     ], { timeout: 60000 })
 
     let stdout = ''
