@@ -34,7 +34,7 @@ export const useProjectStore = defineStore('project', () => {
   async function fetchProject(id: string) {
     loading.value = true
     try {
-      const { api } = await import('~~/utils/api')
+      const { api } = await import('~/utils/api')
       const res = await api.getProject(id)
       if (res.success && res.data) {
         project.value = res.data.project
@@ -47,7 +47,7 @@ export const useProjectStore = defineStore('project', () => {
 
   async function updateStatus(status: string) {
     if (!project.value) return false
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     const res = await api.updateStatus(project.value.id, status)
     if (res.success && res.data) {
       project.value = res.data
@@ -65,7 +65,7 @@ export const useProjectStore = defineStore('project', () => {
 
   async function generateImages() {
     if (!project.value) return
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
 
     segProgress.value = {}
     for (const seg of segments.value) {
@@ -94,7 +94,7 @@ export const useProjectStore = defineStore('project', () => {
 
   async function generateAudio() {
     if (!project.value) return
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
 
     segProgress.value = {}
     for (const seg of segments.value) {
@@ -123,7 +123,7 @@ export const useProjectStore = defineStore('project', () => {
 
   async function regenerateImage(segIndex: number) {
     if (!project.value) return false
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     segProgress.value[segIndex] = { segIndex, status: 'processing' }
     const res = await api.regenerateImage(project.value.id, segIndex)
     if (res.success) {
@@ -137,7 +137,7 @@ export const useProjectStore = defineStore('project', () => {
 
   async function regenerateAudio(segIndex: number) {
     if (!project.value) return false
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     segProgress.value[segIndex] = { segIndex, status: 'processing' }
     const res = await api.regenerateAudio(project.value.id, segIndex)
     if (res.success) {

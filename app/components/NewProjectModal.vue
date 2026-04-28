@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { api } from '~~/utils/api'
+import { api } from '~/utils/api'
 
 const emit = defineEmits<{
   close: []

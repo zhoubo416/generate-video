@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useProjectStore } from '~~/stores/project'
+import { useProjectStore } from '~/stores/project'
 
 const route = useRoute()
 const store = useProjectStore()
@@ -16,7 +16,7 @@ async function generateScript() {
   generating.value = true
   error.value = ''
   try {
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     const res = await api.generateScript(project.value!.id)
     if (res.success) {
       await store.fetchProject(project.value!.id)
@@ -48,7 +48,7 @@ async function generateDraft() {
   generating.value = true
   error.value = ''
   try {
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     const res = await api.generateDraft(project.value!.id)
     if (res.success) { await store.fetchProject(project.value!.id) }
     else { error.value = res.error || '草稿生成失败' }

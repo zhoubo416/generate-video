@@ -18,7 +18,7 @@ function startEdit() {
 async function saveEdit() {
   try {
     const parsed = JSON.parse(editContent.value)
-    const { api } = await import('~~/utils/api')
+    const { api } = await import('~/utils/api')
     await api.updateScript(props.projectId, parsed)
     editing.value = false
     emit('refresh')

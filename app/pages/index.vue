@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { api } from '~~/utils/api'
+import { api } from '~/utils/api'
 
 const projects = ref<any[]>([])
 const showModal = ref(false)
