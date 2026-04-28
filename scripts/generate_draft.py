@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import sys
 
 import pyJianYingDraft as draft
@@ -93,6 +94,33 @@ def main():
     os.makedirs(args.output, exist_ok=True)
     draft_path = os.path.join(args.output, 'draft_content.json')
     script.dump(draft_path)
+
+    # Copy materials and fix paths to use relative filenames for 剪映 compatibility
+    materials_dir = os.path.join(args.output, 'materials')
+    os.makedirs(materials_dir, exist_ok=True)
+
+    with open(draft_path, 'r+', encoding='utf-8') as f:
+        content = json.load(f)
+
+        # Copy videos and fix paths
+        for v in content.get('materials', {}).get('videos', []):
+            src = v.get('path', '')
+            if os.path.exists(src):
+                dst_name = os.path.basename(src)
+                shutil.copy2(src, os.path.join(materials_dir, dst_name))
+                v['path'] = dst_name
+
+        # Copy audios and fix paths
+        for a in content.get('materials', {}).get('audios', []):
+            src = a.get('path', '')
+            if os.path.exists(src):
+                dst_name = os.path.basename(src)
+                shutil.copy2(src, os.path.join(materials_dir, dst_name))
+                a['path'] = dst_name
+
+        f.seek(0)
+        json.dump(content, f, ensure_ascii=False, indent=2)
+        f.truncate()
 
     print(json.dumps({'success': True, 'draftPath': args.output}))
     sys.exit(0)
