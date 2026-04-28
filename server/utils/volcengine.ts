@@ -128,6 +128,7 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
       audio: {
         voice_type: (config.ttsVoiceType as string) || 'zh_male_qingrun',
         encoding: 'mp3',
+        rate: 44100,
         speed_ratio: 1.0,
       },
       request: {
