@@ -119,7 +119,7 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
       'Authorization': `Bearer ${getArkApiKey()}`,
     },
     body: JSON.stringify({
-      app: { appid: 'generate-video' },
+      app: { appid: 'generate-video', cluster: 'volcano_tts' },
       user: { uid: 'default' },
       audio: {
         voice_type: 'zh_male_qingrun',
