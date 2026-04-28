@@ -13,9 +13,6 @@ export default defineEventHandler(async (event) => {
   if (!project) {
     throw createError({ statusCode: 404, statusMessage: 'Project not found' })
   }
-  if (project.status !== 'images') {
-    throw createError({ statusCode: 400, statusMessage: 'Images must be generated first' })
-  }
 
   const script = await getScript(id)
   if (!script) {

@@ -10,9 +10,9 @@ export async function generateDraft(
 ): Promise<{ success: boolean; draftPath?: string; error?: string }> {
   const project = await getProject(id)
   if (!project) return { success: false, error: 'Project not found' }
-  if (project.status !== 'audio') {
-    return { success: false, error: 'Audio must be generated first' }
-  }
+
+  const script = await getScript(id)
+  if (!script) return { success: false, error: 'No script found' }
 
   const projDir = projectDirPath(id)
   const scriptPath = path.join(projDir, 'script.json')

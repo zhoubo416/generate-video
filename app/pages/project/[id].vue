@@ -36,7 +36,6 @@ async function generateImages() {
   error.value = ''
   try {
     await store.generateImages()
-    await store.updateStatus('images')
     await store.fetchProject(project.value!.id)
   } catch (e: any) { error.value = e.message }
   finally { generating.value = false }
@@ -47,7 +46,6 @@ async function generateAudio() {
   error.value = ''
   try {
     await store.generateAudio()
-    await store.updateStatus('audio')
     await store.fetchProject(project.value!.id)
   } catch (e: any) { error.value = e.message }
   finally { generating.value = false }
@@ -60,7 +58,6 @@ async function generateDraft() {
     const { api } = await import('~/utils/api')
     const res = await api.generateDraft(project.value!.id)
     if (res.success) {
-      await store.updateStatus('draft')
       await store.fetchProject(project.value!.id)
     } else { error.value = res.error || '草稿生成失败' }
   } catch (e: any) { error.value = e.message }
