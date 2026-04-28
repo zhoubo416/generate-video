@@ -144,5 +144,13 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
     throw new Error(`TTS API error ${res.status}: ${errText}`)
   }
 
-  return res.arrayBuffer()
+  const json = await res.json() as any
+  if (json.code !== 3000) {
+    throw new Error(`TTS API error: ${json.message || 'Unknown error'}`)
+  }
+  if (!json.data) {
+    throw new Error('TTS API returned no audio data')
+  }
+  // Response wraps audio as base64 in JSON
+  return Buffer.from(json.data, 'base64').buffer
 }
