@@ -112,14 +112,18 @@ export async function generateImage(prompt: string): Promise<ArrayBuffer> {
 }
 
 export async function generateSpeech(text: string): Promise<ArrayBuffer> {
+  const config = useRuntimeConfig()
+  const ttsAppId = (config.ttsAppId as string) || ''
+  const ttsToken = (config.ttsAccessToken as string) || ''
+
   const res = await retryFetch(`${TTS_BASE}/tts`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${getArkApiKey()}`,
+      'Authorization': `Bearer; ${ttsToken}`,
     },
     body: JSON.stringify({
-      app: { appid: 'generate-video', cluster: 'volcano_tts' },
+      app: { appid: ttsAppId, token: ttsToken, cluster: 'volcano_tts' },
       user: { uid: 'default' },
       audio: {
         voice_type: 'zh_male_qingrun',
