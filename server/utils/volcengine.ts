@@ -123,10 +123,10 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
       'Authorization': `Bearer; ${ttsToken}`,
     },
     body: JSON.stringify({
-      app: { appid: ttsAppId, token: ttsToken, cluster: 'volcano_tts' },
+      app: { appid: ttsAppId, token: ttsToken },
       user: { uid: 'default' },
       audio: {
-        voice_type: 'zh_male_qingrun',
+        voice_type: 'BV700_streaming',
         encoding: 'mp3',
         speed_ratio: 1.0,
       },
