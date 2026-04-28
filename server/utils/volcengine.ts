@@ -1,5 +1,6 @@
 const ARK_BASE = 'https://ark.cn-beijing.volces.com/api/v3'
 const TTS_BASE = 'https://openspeech.bytedance.com/api/v1'
+const DEEPSEEK_BASE = 'https://api.deepseek.com/v1'
 
 interface RetryConfig { maxRetries: number; baseDelayMs: number }
 const defaultRetry: RetryConfig = { maxRetries: 3, baseDelayMs: 2000 }
@@ -19,14 +20,29 @@ async function retryFetch(url: string, options: RequestInit, retry = defaultRetr
   throw lastError ?? new Error('Request failed after retries')
 }
 
-function getApiKey(): string {
+function getArkApiKey(): string {
   const config = useRuntimeConfig()
   return config.arkApiKey as string
 }
 
+function getImageModel(): string {
+  const config = useRuntimeConfig()
+  return (config.arkImageModel as string) || 'doubao-seedream-4-5-251128'
+}
+
+function getDeepseekApiKey(): string {
+  const config = useRuntimeConfig()
+  return config.deepseekApiKey as string
+}
+
+function getDeepseekModel(): string {
+  const config = useRuntimeConfig()
+  return (config.deepseekModel as string) || 'deepseek-chat'
+}
+
 export async function generateScript(personName: string, supplementary: string) {
-  const systemPrompt = `你是一个专业的纪录片文案撰写人。为人物撰写30分钟介绍视频文案。
-将内容分为10-15个段落，每段2-3分钟。每段包含标题、正文和配图描述。
+  const systemPrompt = `你是一个专业的纪录片文案撰写人。为人物撰写2分钟介绍视频文案。
+将内容分为1-2个段落，每段1-2分钟。每段包含标题、正文和配图描述。
 严格输出JSON，不要额外文字。
 
 JSON格式：
@@ -39,14 +55,14 @@ JSON格式：
 
   const userPrompt = `请生成关于 ${personName} 的介绍视频文案。${supplementary ? `补充要求：${supplementary}` : ''}`
 
-  const res = await retryFetch(`${ARK_BASE}/chat/completions`, {
+  const res = await retryFetch(`${DEEPSEEK_BASE}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${getApiKey()}`,
+      'Authorization': `Bearer ${getDeepseekApiKey()}`,
     },
     body: JSON.stringify({
-      model: 'doubao-seed-1.6',
+      model: getDeepseekModel(),
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
@@ -56,7 +72,7 @@ JSON格式：
 
   if (!res.ok) {
     const errText = await res.text()
-    throw new Error(`Ark API error ${res.status}: ${errText}`)
+    throw new Error(`DeepSeek API error ${res.status}: ${errText}`)
   }
 
   const data = await res.json() as any
@@ -73,13 +89,13 @@ export async function generateImage(prompt: string): Promise<ArrayBuffer> {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${getApiKey()}`,
+      'Authorization': `Bearer ${getArkApiKey()}`,
     },
     body: JSON.stringify({
-      model: 'doubao-seedream-4-5-251128',
+      model: getImageModel(),
       prompt,
       n: 1,
-      size: '1920x1080',
+      size: '2560x1440',
       response_format: 'b64_json',
     }),
   })
@@ -100,7 +116,7 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${getApiKey()}`,
+      'Authorization': `Bearer ${getArkApiKey()}`,
     },
     body: JSON.stringify({
       app: { appid: 'generate-video' },
