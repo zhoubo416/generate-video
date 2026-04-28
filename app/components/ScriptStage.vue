@@ -9,7 +9,7 @@ function startEdit() {
   editContent.value = JSON.stringify({
     personName: '',
     segments: props.segments.map(s => ({
-      title: s.title, content: s.content, imagePrompt: s.imagePrompt,
+      index: s.index, title: s.title, content: s.content, imagePrompt: s.imagePrompt,
     })),
   }, null, 2)
   editing.value = true

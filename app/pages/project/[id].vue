@@ -19,6 +19,7 @@ async function generateScript() {
     const { api } = await import('~/utils/api')
     const res = await api.generateScript(project.value!.id)
     if (res.success) {
+      await store.updateStatus('script')
       await store.fetchProject(project.value!.id)
     } else {
       error.value = res.error || '文案生成失败'
@@ -33,14 +34,22 @@ async function generateScript() {
 async function generateImages() {
   generating.value = true
   error.value = ''
-  try { await store.generateImages() } catch (e: any) { error.value = e.message }
+  try {
+    await store.generateImages()
+    await store.updateStatus('images')
+    await store.fetchProject(project.value!.id)
+  } catch (e: any) { error.value = e.message }
   finally { generating.value = false }
 }
 
 async function generateAudio() {
   generating.value = true
   error.value = ''
-  try { await store.generateAudio() } catch (e: any) { error.value = e.message }
+  try {
+    await store.generateAudio()
+    await store.updateStatus('audio')
+    await store.fetchProject(project.value!.id)
+  } catch (e: any) { error.value = e.message }
   finally { generating.value = false }
 }
 
@@ -50,8 +59,10 @@ async function generateDraft() {
   try {
     const { api } = await import('~/utils/api')
     const res = await api.generateDraft(project.value!.id)
-    if (res.success) { await store.fetchProject(project.value!.id) }
-    else { error.value = res.error || '草稿生成失败' }
+    if (res.success) {
+      await store.updateStatus('draft')
+      await store.fetchProject(project.value!.id)
+    } else { error.value = res.error || '草稿生成失败' }
   } catch (e: any) { error.value = e.message }
   finally { generating.value = false }
 }
@@ -67,9 +78,10 @@ async function advance() {
 async function redoStage() {
   switch (currentStage.value) {
     case 'new': await generateScript(); break
-    case 'script': await generateImages(); break
-    case 'images': await generateAudio(); break
-    case 'audio': await generateDraft(); break
+    case 'script': await generateScript(); break
+    case 'images': await generateImages(); break
+    case 'audio': await generateAudio(); break
+    case 'draft': await generateDraft(); break
   }
 }
 </script>

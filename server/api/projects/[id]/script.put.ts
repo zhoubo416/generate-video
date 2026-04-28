@@ -1,4 +1,4 @@
-import { getProject, saveScript } from '~~/server/utils/projectStore'
+import { getProject, saveScript, getScript } from '~~/server/utils/projectStore'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
@@ -12,6 +12,25 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Invalid script format' })
   }
 
-  await saveScript(id, { personName: body.personName, segments: body.segments })
+  // Merge with existing segments to preserve generated fields
+  const existing = await getScript(id)
+  const existingMap = new Map((existing?.segments || []).map(s => [s.index, s]))
+
+  const merged = body.segments.map((seg: any, idx: number) => {
+    const segIndex = seg.index ?? idx
+    const prev = existingMap.get(segIndex)
+    return {
+      index: segIndex,
+      title: seg.title || '',
+      content: seg.content || '',
+      charCount: (seg.content || '').length,
+      imagePrompt: seg.imagePrompt || '',
+      imagePath: prev?.imagePath || '',
+      audioPath: prev?.audioPath || '',
+      audioDuration: prev?.audioDuration || 0,
+    }
+  })
+
+  await saveScript(id, { personName: body.personName, segments: merged })
   return { success: true, data: null }
 })
