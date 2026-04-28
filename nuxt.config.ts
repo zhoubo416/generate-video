@@ -9,5 +9,6 @@ export default defineNuxtConfig({
     deepseekModel: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
     ttsAppId: process.env.TTS_APP_ID || '',
     ttsAccessToken: process.env.TTS_ACCESS_TOKEN || '',
+    ttsVoiceType: process.env.TTS_VOICE_TYPE || 'zh_male_qingrun',
   },
 })

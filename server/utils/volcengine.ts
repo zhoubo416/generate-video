@@ -126,7 +126,7 @@ export async function generateSpeech(text: string): Promise<ArrayBuffer> {
       app: { appid: ttsAppId, token: ttsToken, cluster: 'volcano_tts' },
       user: { uid: 'default' },
       audio: {
-        voice_type: 'zh_male_qingrun',
+        voice_type: (config.ttsVoiceType as string) || 'zh_male_qingrun',
         encoding: 'mp3',
         speed_ratio: 1.0,
       },
