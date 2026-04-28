@@ -25,6 +25,6 @@ export default defineEventHandler(async (event) => {
 
   const data = fs.readFileSync(fullPath)
   setHeader(event, 'Content-Type', contentType[ext] || 'application/octet-stream')
-  setHeader(event, 'Cache-Control', 'public, max-age=3600')
+  setHeader(event, 'Cache-Control', 'no-cache')
   return data
 })

@@ -9,7 +9,7 @@ const emit = defineEmits<{ regenerate: [segIndex: number] }>()
 function audioUrl(seg: any) {
   if (!seg.audioPath) return ''
   const filename = seg.audioPath.replace(/^audio\//, '')
-  return `/api/files/${props.projectId}/audio/${encodeURIComponent(filename)}`
+  return `/api/files/${props.projectId}/audio/${encodeURIComponent(filename)}?t=${seg.audioDuration || Date.now()}`
 }
 
 function formatDuration(sec: number) {
