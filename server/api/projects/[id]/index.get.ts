@@ -1,4 +1,4 @@
-import { getProject, getScript } from '~~/server/utils/projectStore'
+import { getProject, getScript, getOutline } from '~~/server/utils/projectStore'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
@@ -7,5 +7,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Project not found' })
   }
   const script = await getScript(id)
-  return { success: true, data: { project, script } }
+  const outline = await getOutline(id)
+  return { success: true, data: { project, script, outline } }
 })

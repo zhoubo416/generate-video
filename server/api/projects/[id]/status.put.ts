@@ -1,6 +1,6 @@
 import { updateProjectStatus } from '~~/server/utils/projectStore'
 
-const validStatuses = ['new', 'script', 'images', 'audio', 'draft', 'done']
+const validStatuses = ['new', 'outline', 'script', 'images', 'audio', 'draft', 'done']
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
