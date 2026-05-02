@@ -2,7 +2,7 @@
 const props = defineProps<{
   segments: any[]
   projectId: string
-  progress: Record<number, { segIndex: number; status: string; error?: string }>
+  progress: Record<string, { key: string; segIndex: number; imgIndex: number; status: string; error?: string }>
 }>()
 const emit = defineEmits<{ regenerate: [segIndex: number] }>()
 
@@ -33,8 +33,8 @@ function formatDuration(sec: number) {
           <audio :src="audioUrl(seg)" controls class="h-8 max-w-[200px]" />
         </div>
         <div v-else class="text-xs text-gray-600">
-          <span v-if="progress[seg.index]?.status === 'processing'">生成中...</span>
-          <span v-else-if="progress[seg.index]?.status === 'error'" class="text-red-400">失败</span>
+          <span v-if="progress[String(seg.index)]?.status === 'processing'">生成中...</span>
+          <span v-else-if="progress[String(seg.index)]?.status === 'error'" class="text-red-400">失败</span>
           <span v-else>待生成</span>
         </div>
         <button class="text-xs text-blue-400 hover:text-blue-300 shrink-0" @click="emit('regenerate', seg.index)">

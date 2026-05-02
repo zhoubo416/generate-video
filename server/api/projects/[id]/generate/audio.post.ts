@@ -32,6 +32,12 @@ export default defineEventHandler(async (event) => {
       continue
     }
 
+    // Skip empty content segments
+    if (!(seg.content || '').trim()) {
+      totalDone++
+      continue
+    }
+
     send('progress', { segIndex: seg.index, status: 'processing' })
 
     try {

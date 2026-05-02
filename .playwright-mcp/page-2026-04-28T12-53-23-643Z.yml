@@ -1,0 +1,54 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - link "← 返回" [ref=e9] [cursor=pointer]:
+            - /url: /
+          - heading "徐霞客" [level=1] [ref=e10]
+          - generic [ref=e11]: audio
+        - generic [ref=e12]:
+          - navigation [ref=e13]:
+            - generic [ref=e14]: 准备
+            - generic [ref=e15]: 文案
+            - generic [ref=e16]: 图片
+            - generic [ref=e17]: 音频
+            - generic [ref=e18]: 草稿
+            - generic [ref=e19]: 完成
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - paragraph [ref=e22]: 点击按钮开始为每段文案生成配音
+              - button "开始生成所有音频" [ref=e23] [cursor=pointer]
+            - generic [ref=e24]:
+              - heading "音频预览" [level=3] [ref=e25]
+              - generic [ref=e26]:
+                - generic [ref=e27]:
+                  - generic [ref=e28]: NaN
+                  - generic [ref=e29]:
+                    - paragraph [ref=e30]: 徒步万里的行者
+                    - paragraph [ref=e31]: "-- · 字"
+                  - generic [ref=e32]: 待生成
+                  - button "生成" [ref=e33] [cursor=pointer]
+                - generic [ref=e34]:
+                  - generic [ref=e35]: NaN
+                  - generic [ref=e36]:
+                    - paragraph [ref=e37]: 受挫与著作的诞生
+                    - paragraph [ref=e38]: "-- · 字"
+                  - generic [ref=e39]: 待生成
+                  - button "生成" [ref=e40] [cursor=pointer]
+            - generic [ref=e41]:
+              - button "重新生成" [ref=e42] [cursor=pointer]
+              - button "确认进入下一步" [disabled] [ref=e43]
+  - generic:
+    - img
+  - generic [ref=e44]:
+    - button "Toggle Nuxt DevTools" [ref=e45] [cursor=pointer]:
+      - img [ref=e46]
+    - generic "Page load time" [ref=e49]:
+      - generic [ref=e50]: "3"
+      - generic [ref=e51]: ms
+    - button "Toggle Component Inspector" [ref=e53] [cursor=pointer]:
+      - img [ref=e54]

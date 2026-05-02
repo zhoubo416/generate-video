@@ -1,0 +1,49 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - link "← 返回" [ref=e9] [cursor=pointer]:
+            - /url: /
+          - heading "白起" [level=1] [ref=e10]
+          - generic [ref=e11]: audio
+        - generic [ref=e12]:
+          - navigation [ref=e13]:
+            - generic [ref=e14]: 准备
+            - generic [ref=e15]: 文案
+            - generic [ref=e16]: 图片
+            - generic [ref=e17]: 音频
+            - generic [ref=e18]: 草稿
+            - generic [ref=e19]: 完成
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - heading "音频预览" [level=3] [ref=e22]
+              - generic [ref=e23]:
+                - generic [ref=e24]:
+                  - generic [ref=e25]: "1"
+                  - generic [ref=e26]:
+                    - paragraph [ref=e27]: 战神的崛起：伊阙之战
+                    - paragraph [ref=e28]: 0:43 · 175 字
+                  - button "重生成" [ref=e31] [cursor=pointer]
+                - generic [ref=e32]:
+                  - generic [ref=e33]: "2"
+                  - generic [ref=e34]:
+                    - paragraph [ref=e35]: 长平之殇：战神之悲
+                    - paragraph [ref=e36]: 0:54 · 217 字
+                  - button "重生成" [ref=e39] [cursor=pointer]
+            - generic [ref=e40]:
+              - button "重新生成" [ref=e41] [cursor=pointer]
+              - button "确认进入下一步" [ref=e42] [cursor=pointer]
+  - generic:
+    - img
+  - generic [ref=e43]:
+    - button "Toggle Nuxt DevTools" [ref=e44] [cursor=pointer]:
+      - img [ref=e45]
+    - generic "Page load time" [ref=e48]:
+      - generic [ref=e49]: "1"
+      - generic [ref=e50]: ms
+    - button "Toggle Component Inspector" [ref=e52] [cursor=pointer]:
+      - img [ref=e53]

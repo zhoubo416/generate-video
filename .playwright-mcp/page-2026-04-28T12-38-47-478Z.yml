@@ -1,0 +1,47 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - link "← 返回" [ref=e9] [cursor=pointer]:
+            - /url: /
+          - heading "徐霞客" [level=1] [ref=e10]
+          - generic [ref=e11]: script
+        - generic [ref=e12]:
+          - navigation [ref=e13]:
+            - generic [ref=e14]: 准备
+            - generic [ref=e15]: 文案
+            - generic [ref=e16]: 图片
+            - generic [ref=e17]: 音频
+            - generic [ref=e18]: 草稿
+            - generic [ref=e19]: 完成
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - generic [ref=e22]:
+                - heading "文案预览" [level=3] [ref=e23]
+                - button "编辑" [ref=e24] [cursor=pointer]
+              - generic [ref=e25]:
+                - generic [ref=e26]:
+                  - heading "1. 徒步万里的行者 约0分31秒" [level=4] [ref=e27]
+                  - paragraph [ref=e28]: 徐霞客，明代地理学家、旅行家，生于江阴富庶之家，却一生不慕功名，志在四方。他22岁起，历时30余年，徒步跋涉数万里，足迹遍及明朝两京十三省，专探幽深险远之地。他亲历溶洞、火山、江河源头，撰写了六十万字的《徐霞客游记》，开创了实地考察自然的地理学先河。
+                  - paragraph [ref=e29]: 配图：A lone man in Ming dynasty clothing walking on a rocky mountain path, carrying a bamboo hat and cloth bag, with misty peaks and ancient pine trees in background, Chinese landscape painting style.
+                - generic [ref=e30]:
+                  - heading "2. 受挫与著作的诞生 约0分34秒" [level=4] [ref=e31]
+                  - paragraph [ref=e32]: 旅途中，徐霞客屡遭盗匪劫掠、疾病缠身，甚至三次断粮濒死，但他凭借坚韧意志和民间资助，九死一生坚持考察。晚年，他双腿瘫痪，归乡后病榻上整理笔记，好友季梦良等人协助编纂，终成《徐霞客游记》。这部著作不仅记录地理地貌，还细致描写了明末风土人情，成为后世研究中国地理的珍贵文献。
+                  - paragraph [ref=e33]: 配图：An elderly Xu Xiake lying on a wooden bed in a rustic Ming dynasty study, writing with a brush on parchment, surrounded by scattered travel notes and maps, soft candlelight and inkstone nearby.
+            - generic [ref=e34]:
+              - button "重新生成" [ref=e35] [cursor=pointer]
+              - button "确认进入下一步" [ref=e36] [cursor=pointer]
+  - generic:
+    - img
+  - generic [ref=e37]:
+    - button "Toggle Nuxt DevTools" [ref=e38] [cursor=pointer]:
+      - img [ref=e39]
+    - generic "Page load time" [ref=e42]:
+      - generic [ref=e43]: "2"
+      - generic [ref=e44]: ms
+    - button "Toggle Component Inspector" [ref=e46] [cursor=pointer]:
+      - img [ref=e47]

@@ -7,6 +7,8 @@ export interface Project {
   id: string
   name: string
   supplementary: string
+  intro: string
+  outro: string
   status: 'new' | 'script' | 'images' | 'audio' | 'draft' | 'done'
   createdAt: string
 }
@@ -16,16 +18,19 @@ export interface ScriptSegment {
   title: string
   content: string
   charCount: number
-  imagePrompt: string
-  imagePath: string
+  imagePrompts: string[]
+  imagePaths: string[]
   audioPath: string
   audioDuration: number
 }
 
 export interface ProjectScript {
   personName: string
+  stylePrompt: string
   segments: ScriptSegment[]
 }
+
+export const DEFAULT_STYLE_PROMPT = 'traditional Chinese gongbi painting style, Zhang Zeduan Along the River During Qingming Festival aesthetic, fine linework, light ink wash colors, panoramic composition, silk scroll texture, ancient Chinese scroll painting, subtle earth tones, historically accurate period clothing and architecture, handscroll format, flat perspective'
 
 function projectDir(id: string) { return path.join(DATA_ROOT, id) }
 function projectPath(id: string) { return path.join(projectDir(id), 'project.json') }
@@ -57,14 +62,23 @@ export async function listProjects(): Promise<Project[]> {
 export async function getProject(id: string): Promise<Project | null> {
   try {
     const raw = await fs.readFile(projectPath(id), 'utf-8')
-    return JSON.parse(raw)
+    const p = JSON.parse(raw)
+    // Migrate old projects without intro/outro
+    if (!p.intro) p.intro = `大家好，这里是云深不知史，今天我们来讲述${p.name}`
+    if (!p.outro) p.outro = '今天的视频就到这里，欢迎点赞收藏我们下次再见'
+    return p
   } catch { return null }
 }
 
-export async function createProject(name: string, supplementary: string): Promise<Project> {
+export async function createProject(
+  name: string, supplementary: string,
+  intro?: string, outro?: string,
+): Promise<Project> {
   const id = uuidv4()
   const project: Project = {
     id, name, supplementary,
+    intro: intro || `大家好，这里是云深不知史，今天我们来讲述${name}`,
+    outro: outro || '今天的视频就到这里，欢迎点赞收藏我们下次再见',
     status: 'new',
     createdAt: new Date().toISOString(),
   }
@@ -93,7 +107,19 @@ export async function updateProjectStatus(id: string, status: Project['status'])
 export async function getScript(id: string): Promise<ProjectScript | null> {
   try {
     const raw = await fs.readFile(scriptPath(id), 'utf-8')
-    return JSON.parse(raw)
+    const script = JSON.parse(raw)
+    // Migrate old single-value format to array format
+    for (const seg of script.segments || []) {
+      if (!Array.isArray(seg.imagePrompts)) {
+        seg.imagePrompts = seg.imagePrompt ? [seg.imagePrompt] : []
+        delete seg.imagePrompt
+      }
+      if (!Array.isArray(seg.imagePaths)) {
+        seg.imagePaths = seg.imagePath ? [seg.imagePath] : []
+        delete seg.imagePath
+      }
+    }
+    return script
   } catch { return null }
 }
 

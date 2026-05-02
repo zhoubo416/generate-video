@@ -1,0 +1,50 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e44]:
+        - generic [ref=e45]:
+          - heading "我的项目" [level=1] [ref=e46]
+          - button "新建项目" [active] [ref=e47] [cursor=pointer]
+        - generic [ref=e48]:
+          - link "张良 done 2026/4/29" [ref=e49] [cursor=pointer]:
+            - /url: /project/917e1e2b-72a8-4194-ad19-7f7edb806ae8
+            - heading "张良" [level=2] [ref=e50]
+            - generic [ref=e51]:
+              - generic [ref=e52]: done
+              - generic [ref=e53]: 2026/4/29
+          - link "霸王项羽 done 2026/4/28" [ref=e54] [cursor=pointer]:
+            - /url: /project/8f9a5b63-0b5c-46c6-8c98-45e51f1e09a3
+            - heading "霸王项羽" [level=2] [ref=e55]
+            - generic [ref=e56]:
+              - generic [ref=e57]: done
+              - generic [ref=e58]: 2026/4/28
+          - link "汉高祖刘邦 done 2026/4/28" [ref=e59] [cursor=pointer]:
+            - /url: /project/e7af99cc-a64b-42c9-bd45-fde071c0fd98
+            - heading "汉高祖刘邦" [level=2] [ref=e60]
+            - generic [ref=e61]:
+              - generic [ref=e62]: done
+              - generic [ref=e63]: 2026/4/28
+        - generic [ref=e65]:
+          - heading "新建项目" [level=2] [ref=e66]
+          - generic [ref=e67]:
+            - generic [ref=e68]: 人物名称 *
+            - textbox "例如：毛泽东" [ref=e69]
+          - generic [ref=e70]:
+            - generic [ref=e71]: 补充说明（选填）
+            - textbox "例如：重点讲他的创业经历" [ref=e72]
+          - generic [ref=e73]:
+            - button "取消" [ref=e74] [cursor=pointer]
+            - button "创建并开始" [ref=e75] [cursor=pointer]
+  - generic:
+    - img
+  - generic [ref=e30]:
+    - button "Toggle Nuxt DevTools" [ref=e31] [cursor=pointer]:
+      - img [ref=e32]
+    - generic "Page load time" [ref=e35]:
+      - generic [ref=e36]: "4"
+      - generic [ref=e37]: ms
+    - button "Toggle Component Inspector" [ref=e39] [cursor=pointer]:
+      - img [ref=e40]

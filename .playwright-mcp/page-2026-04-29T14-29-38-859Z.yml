@@ -1,0 +1,56 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - heading "我的项目" [level=1] [ref=e9]
+          - button "新建项目" [active] [ref=e10] [cursor=pointer]
+        - generic [ref=e11]:
+          - link "韩信 done 2026/4/29" [ref=e12] [cursor=pointer]:
+            - /url: /project/7f32ab12-4cdf-406b-874e-612237de11f9
+            - heading "韩信" [level=2] [ref=e13]
+            - generic [ref=e14]:
+              - generic [ref=e15]: done
+              - generic [ref=e16]: 2026/4/29
+          - link "张良 done 2026/4/29" [ref=e17] [cursor=pointer]:
+            - /url: /project/917e1e2b-72a8-4194-ad19-7f7edb806ae8
+            - heading "张良" [level=2] [ref=e18]
+            - generic [ref=e19]:
+              - generic [ref=e20]: done
+              - generic [ref=e21]: 2026/4/29
+          - link "霸王项羽 done 2026/4/28" [ref=e22] [cursor=pointer]:
+            - /url: /project/8f9a5b63-0b5c-46c6-8c98-45e51f1e09a3
+            - heading "霸王项羽" [level=2] [ref=e23]
+            - generic [ref=e24]:
+              - generic [ref=e25]: done
+              - generic [ref=e26]: 2026/4/28
+          - link "汉高祖刘邦 done 2026/4/28" [ref=e27] [cursor=pointer]:
+            - /url: /project/e7af99cc-a64b-42c9-bd45-fde071c0fd98
+            - heading "汉高祖刘邦" [level=2] [ref=e28]
+            - generic [ref=e29]:
+              - generic [ref=e30]: done
+              - generic [ref=e31]: 2026/4/28
+        - generic [ref=e47]:
+          - heading "新建项目" [level=2] [ref=e48]
+          - generic [ref=e49]:
+            - generic [ref=e50]: 人物名称 *
+            - textbox "例如：毛泽东" [ref=e51]
+          - generic [ref=e52]:
+            - generic [ref=e53]: 补充说明（选填）
+            - textbox "例如：重点讲他的创业经历" [ref=e54]
+          - generic [ref=e55]:
+            - button "取消" [ref=e56] [cursor=pointer]
+            - button "创建并开始" [ref=e57] [cursor=pointer]
+  - generic:
+    - img
+  - generic [ref=e32]:
+    - button "Toggle Nuxt DevTools" [ref=e33] [cursor=pointer]:
+      - img [ref=e34]
+    - generic "Page load time" [ref=e37]:
+      - generic [ref=e38]: "18"
+      - generic [ref=e39]: ms
+    - button "Toggle Component Inspector" [ref=e41] [cursor=pointer]:
+      - img [ref=e42]

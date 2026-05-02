@@ -3,8 +3,8 @@ interface Segment {
   title: string
   content: string
   charCount: number
-  imagePrompt: string
-  imagePath: string
+  imagePrompts: string[]
+  imagePaths: string[]
   audioPath: string
   audioDuration: number
 }
@@ -17,8 +17,10 @@ interface Project {
   createdAt: string
 }
 
-interface SegProgress {
+interface ImgProgress {
+  key: string
   segIndex: number
+  imgIndex: number
   status: 'pending' | 'processing' | 'done' | 'error'
   error?: string
 }
@@ -26,8 +28,9 @@ interface SegProgress {
 export const useProjectStore = defineStore('project', () => {
   const project = ref<Project | null>(null)
   const segments = ref<Segment[]>([])
+  const stylePrompt = ref('')
   const loading = ref(false)
-  const segProgress = ref<Record<number, SegProgress>>({})
+  const imgProgress = ref<Record<string, ImgProgress>>({})
 
   let sseController: AbortController | null = null
 
@@ -39,6 +42,7 @@ export const useProjectStore = defineStore('project', () => {
       if (res.success && res.data) {
         project.value = res.data.project
         segments.value = res.data.script?.segments || []
+        stylePrompt.value = res.data.script?.stylePrompt || ''
       }
     } finally {
       loading.value = false
@@ -67,17 +71,23 @@ export const useProjectStore = defineStore('project', () => {
     if (!project.value) return
     const { api } = await import('~/utils/api')
 
-    segProgress.value = {}
+    imgProgress.value = {}
     for (const seg of segments.value) {
-      segProgress.value[seg.index] = { segIndex: seg.index, status: 'pending' }
+      const prompts = seg.imagePrompts || []
+      for (let i = 0; i < prompts.length; i++) {
+        const key = `${seg.index}_${i}`
+        imgProgress.value[key] = { key, segIndex: seg.index, imgIndex: i, status: 'pending' }
+      }
     }
 
     return new Promise<void>((resolve) => {
       sseController = api.generateImagesSSE(
         project.value!.id,
         (data) => {
-          segProgress.value[data.segIndex] = {
+          imgProgress.value[data.key] = {
+            key: data.key,
             segIndex: data.segIndex,
+            imgIndex: data.imgIndex,
             status: data.status,
             error: data.error,
           }
@@ -96,17 +106,19 @@ export const useProjectStore = defineStore('project', () => {
     if (!project.value) return
     const { api } = await import('~/utils/api')
 
-    segProgress.value = {}
+    imgProgress.value = {}
     for (const seg of segments.value) {
-      segProgress.value[seg.index] = { segIndex: seg.index, status: 'pending' }
+      imgProgress.value[String(seg.index)] = { key: String(seg.index), segIndex: seg.index, imgIndex: 0, status: 'pending' }
     }
 
     return new Promise<void>((resolve) => {
       sseController = api.generateAudioSSE(
         project.value!.id,
         (data) => {
-          segProgress.value[data.segIndex] = {
+          imgProgress.value[data.segIndex] = {
+            key: String(data.segIndex),
             segIndex: data.segIndex,
+            imgIndex: 0,
             status: data.status,
             error: data.error,
           }
@@ -124,13 +136,26 @@ export const useProjectStore = defineStore('project', () => {
   async function regenerateImage(segIndex: number) {
     if (!project.value) return false
     const { api } = await import('~/utils/api')
-    segProgress.value[segIndex] = { segIndex, status: 'processing' }
+    const seg = segments.value[segIndex]
+    const prompts = seg?.imagePrompts || []
+    // Set processing for all images in this segment
+    for (let i = 0; i < prompts.length; i++) {
+      const key = `${segIndex}_${i}`
+      imgProgress.value[key] = { key, segIndex, imgIndex: i, status: 'processing' }
+    }
     const res = await api.regenerateImage(project.value.id, segIndex)
     if (res.success) {
-      segProgress.value[segIndex] = { segIndex, status: 'done' }
       await fetchProject(project.value.id)
+      // Mark all as done
+      for (let i = 0; i < prompts.length; i++) {
+        const key = `${segIndex}_${i}`
+        imgProgress.value[key] = { key, segIndex, imgIndex: i, status: 'done' }
+      }
     } else {
-      segProgress.value[segIndex] = { segIndex, status: 'error', error: res.error }
+      for (let i = 0; i < prompts.length; i++) {
+        const key = `${segIndex}_${i}`
+        imgProgress.value[key] = { key, segIndex, imgIndex: i, status: 'error', error: res.error as string }
+      }
     }
     return res.success
   }
@@ -138,13 +163,13 @@ export const useProjectStore = defineStore('project', () => {
   async function regenerateAudio(segIndex: number) {
     if (!project.value) return false
     const { api } = await import('~/utils/api')
-    segProgress.value[segIndex] = { segIndex, status: 'processing' }
+    imgProgress.value[String(segIndex)] = { key: String(segIndex), segIndex, imgIndex: 0, status: 'processing' }
     const res = await api.regenerateAudio(project.value.id, segIndex)
     if (res.success) {
-      segProgress.value[segIndex] = { segIndex, status: 'done' }
+      imgProgress.value[String(segIndex)] = { key: String(segIndex), segIndex, imgIndex: 0, status: 'done' }
       await fetchProject(project.value.id)
     } else {
-      segProgress.value[segIndex] = { segIndex, status: 'error', error: res.error }
+      imgProgress.value[String(segIndex)] = { key: String(segIndex), segIndex, imgIndex: 0, status: 'error', error: res.error as string }
     }
     return res.success
   }
@@ -155,13 +180,13 @@ export const useProjectStore = defineStore('project', () => {
   const canAdvance = computed(() => {
     if (!project.value) return false
     if (project.value.status === 'script') return segments.value.length > 0
-    if (project.value.status === 'images') return segments.value.every(s => s.imagePath)
+    if (project.value.status === 'images') return segments.value.every(s => (s.imagePaths || []).length >= (s.imagePrompts || []).length)
     if (project.value.status === 'audio') return segments.value.every(s => s.audioPath)
     return true
   })
 
   return {
-    project, segments, loading, segProgress,
+    project, segments, stylePrompt, loading, imgProgress,
     fetchProject, updateStatus, generateImages, generateAudio,
     regenerateImage, regenerateAudio, cancelSSE,
     currentStage, stageOrder, canAdvance,

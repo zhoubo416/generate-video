@@ -24,13 +24,14 @@ export default defineEventHandler(async (event) => {
       title: seg.title || '',
       content: seg.content || '',
       charCount: (seg.content || '').length,
-      imagePrompt: seg.imagePrompt || '',
-      imagePath: prev?.imagePath || '',
+      imagePrompts: Array.isArray(seg.imagePrompts) ? seg.imagePrompts
+        : prev?.imagePrompts || [],
+      imagePaths: prev?.imagePaths || [],
       audioPath: prev?.audioPath || '',
       audioDuration: prev?.audioDuration || 0,
     }
   })
 
-  await saveScript(id, { personName: body.personName, segments: merged })
+  await saveScript(id, { personName: body.personName, stylePrompt: existing?.stylePrompt || '', segments: merged })
   return { success: true, data: null }
 })

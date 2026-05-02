@@ -17,6 +17,10 @@ export default defineEventHandler(async (event) => {
 
   const seg = script.segments[segIndex]
 
+  if (!(seg.content || '').trim()) {
+    return { success: false, error: 'Segment content is empty' }
+  }
+
   try {
     const audioData = await generateSpeech(seg.content)
     const sanitized = seg.title.replace(/[\/:*?"<>|]/g, '_').slice(0, 30)

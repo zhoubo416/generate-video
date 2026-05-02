@@ -1,0 +1,73 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e94]:
+        - generic [ref=e95]:
+          - link "← 返回" [ref=e96] [cursor=pointer]:
+            - /url: /
+          - heading "韩信" [level=1] [ref=e97]
+          - generic [ref=e98]: images
+        - generic [ref=e99]:
+          - navigation [ref=e100]:
+            - generic [ref=e101]: 准备
+            - generic [ref=e102]: 文案
+            - generic [ref=e103]: 图片
+            - generic [ref=e104]: 音频
+            - generic [ref=e105]: 草稿
+            - generic [ref=e106]: 完成
+          - generic [ref=e107]:
+            - generic [ref=e128]:
+              - paragraph [ref=e129]: 点击按钮开始为每段文案生成配图（约5-6秒一张）
+              - button "开始生成所有图片" [ref=e130] [cursor=pointer]
+            - generic [ref=e131]:
+              - heading "图片预览" [level=3] [ref=e132]
+              - generic [ref=e133]:
+                - generic [ref=e134]:
+                  - generic [ref=e135]:
+                    - heading "1. 传奇将领的崛起" [level=4] [ref=e136]
+                    - button "重生成全部" [ref=e137] [cursor=pointer]
+                  - generic [ref=e138]:
+                    - generic [ref=e140]: 待生成
+                    - generic [ref=e142]: 待生成
+                    - generic [ref=e144]: 待生成
+                    - generic [ref=e146]: 待生成
+                  - paragraph [ref=e147]: 0/4 张
+                - generic [ref=e148]:
+                  - generic [ref=e149]:
+                    - heading "2. 用兵如神的军事天才" [level=4] [ref=e150]
+                    - button "重生成全部" [ref=e151] [cursor=pointer]
+                  - generic [ref=e152]:
+                    - generic [ref=e154]: 待生成
+                    - generic [ref=e156]: 待生成
+                    - generic [ref=e158]: 待生成
+                    - generic [ref=e160]: 待生成
+                    - generic [ref=e162]: 待生成
+                  - paragraph [ref=e163]: 0/5 张
+                - generic [ref=e164]:
+                  - generic [ref=e165]:
+                    - heading "3. 功高震主与悲剧结局" [level=4] [ref=e166]
+                    - button "重生成全部" [ref=e167] [cursor=pointer]
+                  - generic [ref=e168]:
+                    - generic [ref=e170]: 待生成
+                    - generic [ref=e172]: 待生成
+                    - generic [ref=e174]: 待生成
+                    - generic [ref=e176]: 待生成
+                    - generic [ref=e178]: 待生成
+                    - generic [ref=e180]: 待生成
+                  - paragraph [ref=e181]: 0/6 张
+            - generic [ref=e125]:
+              - button "重新生成" [ref=e126] [cursor=pointer]
+              - button "确认进入下一步" [disabled] [ref=e127]
+  - generic:
+    - img
+  - generic [ref=e30]:
+    - button "Toggle Nuxt DevTools" [ref=e31] [cursor=pointer]:
+      - img [ref=e32]
+    - generic "Page load time" [ref=e35]:
+      - generic [ref=e36]: "17"
+      - generic [ref=e37]: ms
+    - button "Toggle Component Inspector" [ref=e39] [cursor=pointer]:
+      - img [ref=e40]

@@ -9,7 +9,16 @@ async function retryFetch(url: string, options: RequestInit, retry = defaultRetr
   let lastError: Error | null = null
   for (let i = 0; i <= retry.maxRetries; i++) {
     try {
-      return await fetch(url, options)
+      const res = await fetch(url, options)
+      // Retry on rate limits and server errors
+      if (!res.ok && (res.status === 429 || res.status >= 500)) {
+        lastError = new Error(`HTTP ${res.status}`)
+        if (i < retry.maxRetries) {
+          await new Promise(r => setTimeout(r, retry.baseDelayMs * Math.pow(2, i)))
+          continue
+        }
+      }
+      return res
     } catch (err) {
       lastError = err as Error
       if (i < retry.maxRetries) {
@@ -40,21 +49,49 @@ function getDeepseekModel(): string {
   return (config.deepseekModel as string) || 'deepseek-chat'
 }
 
-export async function generateScript(personName: string, supplementary: string) {
-  const systemPrompt = `你是一个专业的纪录片文案撰写人。为人物撰写2分钟介绍视频文案。
-将内容分为1-2个段落，每段1-2分钟。每段包含标题、正文和配图描述。
-严格输出JSON，不要额外文字。
+export async function generateOutline(personName: string, supplementary: string) {
+  const systemPrompt = `你是一个专业的纪录片导演。为人物设计约30分钟以上纪录片的大纲。
+视频画面采用张择端《清明上河图》风格——工笔线描、淡彩设色、散点透视、绢本质感。
+将内容分为15-20个章节，每章约2-3分钟。严格输出JSON。
 
 JSON格式：
 {
   "personName": "人名",
+  "stylePrompt": "",
+  "chapters": [
+    { "title": "章节标题", "summary": "本章内容概要（一句话）" }
+  ]
+}
+
+stylePrompt保持空字符串。`
+
+  const userPrompt = `请为 ${personName} 设计纪录片大纲，确保总时长能达到30分钟以上。${supplementary ? `补充要求：${supplementary}` : ''}`
+  return await _callDeepSeek(systemPrompt, userPrompt)
+}
+
+export async function generateChapter(chapter: { title: string; summary: string }, prevEnding?: string) {
+  const systemPrompt = `你是一个专业的纪录片文案撰写人。为纪录片章节撰写详细旁白文案和配图描述。
+视频画面采用张择端《清明上河图》风格——工笔线描、淡彩设色、散点透视、绢本质感。
+本章约2-3分钟（约500-800字中文）。分为3-5个子段。
+按30秒口播配一张英文prompt，每张prompt须描述符合人物所处朝代的服饰、建筑、器物。
+严格输出JSON，不要额外文字。
+
+JSON格式：
+{
   "segments": [
-    { "title": "段落标题", "content": "段落正文...", "imagePrompt": "AI图片生成的英文prompt" }
+    { "title": "子段标题", "content": "旁白文案...", "imagePrompts": ["prompt1", "prompt2", ...] }
   ]
 }`
 
-  const userPrompt = `请生成关于 ${personName} 的介绍视频文案。${supplementary ? `补充要求：${supplementary}` : ''}`
+  let userPrompt = `章节标题：${chapter.title}\n内容概要：${chapter.summary}`
+  if (prevEnding) {
+    userPrompt += `\n\n前文结尾（请自然衔接）：${prevEnding}`
+  }
+  userPrompt += `\n\n请撰写本章的旁白文案和配图描述。`
+  return await _callDeepSeek(systemPrompt, userPrompt)
+}
 
+async function _callDeepSeek(systemPrompt: string, userPrompt: string): Promise<any> {
   const res = await retryFetch(`${DEEPSEEK_BASE}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -67,6 +104,8 @@ JSON格式：
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
+      response_format: { type: 'json_object' },
+      max_tokens: 8192,
     }),
   })
 

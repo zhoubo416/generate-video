@@ -1,4 +1,4 @@
-import { getProject, getScript, updateSegment, imagesDir } from '~~/server/utils/projectStore'
+import { getProject, getScript, saveScript, imagesDir, DEFAULT_STYLE_PROMPT } from '~~/server/utils/projectStore'
 import { generateImage } from '~~/server/utils/volcengine'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -16,18 +16,30 @@ export default defineEventHandler(async (event) => {
   }
 
   const seg = script.segments[segIndex]
+  const prompts = seg.imagePrompts || []
+  const stylePrompt = script.stylePrompt || DEFAULT_STYLE_PROMPT
+  const paths: string[] = seg.imagePaths || []
+  const imgDir = imagesDir(id)
+  await fs.mkdir(imgDir, { recursive: true })
 
-  try {
-    const imageData = await generateImage(seg.imagePrompt)
-    const sanitized = seg.title.replace(/[\/:*?"<>|]/g, '_').slice(0, 30)
-    const filename = `images/${String(segIndex).padStart(2, '0')}_${sanitized}.png`
-    const imgDir = imagesDir(id)
-    await fs.mkdir(imgDir, { recursive: true })
-    await fs.writeFile(path.join(imgDir, `${String(segIndex).padStart(2, '0')}_${sanitized}.png`), Buffer.from(imageData))
+  const results: { imgIndex: number; success: boolean; error?: string }[] = []
 
-    await updateSegment(id, segIndex, { imagePath: filename })
-    return { success: true, segIndex }
-  } catch (err: any) {
-    return { success: false, error: err.message }
+  for (let imgIdx = 0; imgIdx < prompts.length; imgIdx++) {
+    const prompt = prompts[imgIdx]
+    if (!prompt) continue
+    try {
+      const fullPrompt = stylePrompt ? `${prompt}, ${stylePrompt}` : prompt
+      const imageData = await generateImage(fullPrompt)
+      const sanitized = seg.title.replace(/[\/:*?"<>|]/g, '_').slice(0, 20)
+      const filename = `${String(segIndex).padStart(2, '0')}_${String(imgIdx).padStart(2, '0')}_${sanitized}.png`
+      await fs.writeFile(path.join(imgDir, filename), Buffer.from(imageData))
+      paths[imgIdx] = `images/${filename}`
+      await saveScript(id, script)
+      results.push({ imgIndex: imgIdx, success: true })
+    } catch (err: any) {
+      results.push({ imgIndex: imgIdx, success: false, error: err.message })
+    }
   }
+
+  return { success: true, segIndex, results }
 })

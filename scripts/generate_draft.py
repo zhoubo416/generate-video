@@ -3,14 +3,207 @@
 import argparse
 import json
 import os
+import platform
+import re
 import shutil
 import sys
 
 import pyJianYingDraft as draft
-from pyJianYingDraft import IntroType, trange, TextStyle
+from pyJianYingDraft import IntroType, trange, TextStyle, ClipSettings, KeyframeProperty, TransitionType
+
+# Path to a clean template with 剪映 structural files (no content)
+_TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'draft_template')
+
+# Subtitle display settings
+_SUB_DURATION_US = 10_000_000  # show each subtitle chunk for ~10 seconds
+_SUB_MAX_CHARS = 28            # max characters per subtitle chunk
+
+# Image display settings
+_IMG_DURATION_US = 30_000_000  # show each image for ~30 seconds
 
 
-TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'draft_template')
+def _split_text_into_chunks(text):
+    """Split text into subtitle-sized chunks at sentence boundaries."""
+    if not text.strip():
+        return ['']
+
+    # Split by sentence-ending punctuation, keeping the delimiter
+    sentences = re.split(r'(?<=[。！？；\n])', text)
+    sentences = [s.strip() for s in sentences if s.strip()]
+    if not sentences:
+        return [text.strip()]
+
+    chunks = []
+    current = ''
+    for sent in sentences:
+        if len(current) + len(sent) <= _SUB_MAX_CHARS:
+            current += sent
+        else:
+            if current:
+                chunks.append(current)
+            # If a single sentence exceeds max, split it by comma
+            if len(sent) > _SUB_MAX_CHARS:
+                parts = re.split(r'(?<=[，,])', sent)
+                current = ''
+                for p in parts:
+                    if len(current) + len(p) <= _SUB_MAX_CHARS:
+                        current += p
+                    else:
+                        if current:
+                            chunks.append(current)
+                        current = p
+                if current:
+                    sent = current
+                    current = ''
+                else:
+                    current = ''
+            else:
+                current = sent
+    if current:
+        chunks.append(current)
+    return chunks if chunks else [text.strip()]
+
+
+def build_draft_content(script_data, images_dir, audio_dir, draft_path):
+    """Build draft content and return the ScriptFile object."""
+    segments = script_data.get('segments', [])
+    if not segments:
+        return None, 'No segments in script'
+
+    # Create draft via DraftFolder API for proper metadata
+    output_parent = os.path.dirname(os.path.abspath(draft_path))
+    draft_name = os.path.basename(draft_path)
+    os.makedirs(output_parent, exist_ok=True)
+
+    try:
+        draft_folder = draft.DraftFolder(output_parent)
+        script = draft_folder.create_draft(draft_name, 1920, 1080, fps=30, allow_replace=True)
+    except Exception as e:
+        return None, f'Failed to create draft: {e}'
+
+    resources_dir = os.path.join(draft_path, 'Resources')
+    os.makedirs(resources_dir, exist_ok=True)
+
+    # Build tracks
+    script.add_track(draft.TrackType.video, track_name='images')
+    script.add_track(draft.TrackType.audio, track_name='voice')
+    script.add_track(draft.TrackType.text, track_name='subtitles')
+
+    current_time_us = 0
+
+    for seg in segments:
+        audio_path = seg.get('audioPath', '')
+        seg_duration_us = int(seg.get('audioDuration', 10) * 1_000_000)
+
+        # Audio
+        if audio_path:
+            audio_file = os.path.join(audio_dir, os.path.basename(audio_path))
+        else:
+            audio_file = ''
+        if audio_file and os.path.exists(audio_file):
+            dst_audio = os.path.join(resources_dir, os.path.basename(audio_file))
+            shutil.copy2(audio_file, dst_audio)
+            audio_material = draft.AudioMaterial(dst_audio)
+            script.add_material(audio_material)
+            if audio_material.duration:
+                seg_duration_us = audio_material.duration
+            script.add_segment(draft.AudioSegment(
+                audio_material, trange(current_time_us, seg_duration_us), volume=0.8,
+            ), track_name='voice')
+
+        # Images: cycle through multiple images, ~6s each, fade in + subtle zoom
+        image_paths = seg.get('imagePaths', []) or []
+        if not image_paths:
+            # Fallback to old single-image format
+            single_path = seg.get('imagePath', '')
+            if single_path:
+                image_paths = [single_path]
+
+        num_images = len(image_paths)
+        if num_images > 0:
+            seg_img_start = current_time_us
+            prev_img_seg = None
+
+            while seg_img_start < current_time_us + seg_duration_us:
+                remaining = (current_time_us + seg_duration_us) - seg_img_start
+                # If remaining time is too short, extend previous image instead of creating a sliver
+                if remaining < 3_000_000 and prev_img_seg is not None:
+                    prev_img_seg.target_timerange.duration += remaining
+                    break
+
+                this_img_dur = min(_IMG_DURATION_US, remaining)
+                if this_img_dur <= 0:
+                    break
+
+                # Pick image (cycle through available images)
+                img_idx = ((seg_img_start - current_time_us) // _IMG_DURATION_US) % num_images
+                img_rel_path = os.path.basename(image_paths[img_idx])
+                src_img = os.path.join(images_dir, img_rel_path)
+
+                if os.path.exists(src_img):
+                    dst_img = os.path.join(resources_dir, os.path.basename(src_img))
+                    shutil.copy2(src_img, dst_img)
+                    img_material = draft.VideoMaterial(dst_img)
+                    script.add_material(img_material)
+                    img_seg = draft.VideoSegment(img_material, trange(seg_img_start, this_img_dur))
+
+                    # Gentle fade-in animation
+                    img_seg.add_animation(IntroType.渐显)
+
+                    # Ken Burns: slow zoom over 30s
+                    img_seg.add_keyframe(KeyframeProperty.uniform_scale, 0, 1.0)
+                    img_seg.add_keyframe(KeyframeProperty.uniform_scale, this_img_dur, 1.12)
+
+                    # Add dissolve transition from previous image
+                    if prev_img_seg is not None:
+                        prev_img_seg.add_transition(TransitionType.叠化)
+                        if prev_img_seg.transition not in script.materials:
+                            script.materials.transitions.append(prev_img_seg.transition)
+
+                    script.add_segment(img_seg, track_name='images')
+                    prev_img_seg = img_seg
+
+                seg_img_start += this_img_dur
+
+        # Subtitles: split into chunks distributed across segment duration
+        content = seg.get('content', '').strip()
+        if content:
+            sub_chunks = _split_text_into_chunks(content)
+            chunk_duration = min(_SUB_DURATION_US, seg_duration_us // max(len(sub_chunks), 1))
+
+            for i, chunk in enumerate(sub_chunks):
+                if not chunk.strip():
+                    continue
+                chunk_start = current_time_us + i * chunk_duration
+                # Last chunk extends to end of segment
+                if i == len(sub_chunks) - 1:
+                    chunk_dur = current_time_us + seg_duration_us - chunk_start
+                else:
+                    chunk_dur = chunk_duration
+                if chunk_dur <= 0:
+                    break
+
+                script.add_segment(draft.TextSegment(
+                    chunk, trange(chunk_start, chunk_dur),
+                    style=TextStyle(
+                        size=2.8,
+                        color=(1.0, 1.0, 1.0),
+                        align=1,
+                        auto_wrapping=True,
+                        max_line_width=0.7,
+                    ),
+                    clip_settings=ClipSettings(transform_y=-0.8),
+                ), track_name='subtitles')
+
+        current_time_us += seg_duration_us
+
+    # Fix platform fields for macOS
+    os_name = 'macos' if sys.platform == 'darwin' else 'windows'
+    script.content['platform']['os'] = os_name
+    script.content['last_modified_platform']['os'] = os_name
+    script.content['last_modified_platform']['arch'] = platform.machine()
+
+    return script, None
 
 
 def main():
@@ -21,12 +214,6 @@ def main():
     parser.add_argument('--output', required=True, help='Path to output draft directory')
     args = parser.parse_args()
 
-    if not os.path.isdir(TEMPLATE_DIR):
-        print(json.dumps({'success': False,
-                          'error': f'Template directory not found: {TEMPLATE_DIR}. '
-                                   'Copy metadata files from a 剪映 draft folder first.'}))
-        sys.exit(1)
-
     try:
         with open(args.script, 'r', encoding='utf-8') as f:
             script_data = json.load(f)
@@ -34,91 +221,48 @@ def main():
         print(json.dumps({'success': False, 'error': f'Failed to read script.json: {e}'}))
         sys.exit(1)
 
-    segments = script_data.get('segments', [])
-    if not segments:
-        print(json.dumps({'success': False, 'error': 'No segments in script'}))
+    draft_path = os.path.abspath(args.output)
+
+    script, error = build_draft_content(script_data, args.images, args.audio, draft_path)
+    if error:
+        print(json.dumps({'success': False, 'error': error}))
         sys.exit(1)
 
-    # Create output directory from template
-    if os.path.exists(args.output):
-        shutil.rmtree(args.output)
-    shutil.copytree(TEMPLATE_DIR, args.output)
+    # Save draft_content.json (Windows) via DraftFolder's save()
+    script.save()
 
-    # Ensure Resources directory exists
-    resources_dir = os.path.join(args.output, 'Resources')
-    os.makedirs(resources_dir, exist_ok=True)
+    # Also save draft_info.json (macOS 剪映 reads this file)
+    draft_info_path = os.path.join(draft_path, 'draft_info.json')
+    script.dump(draft_info_path)
 
-    # Build draft content
-    script = draft.ScriptFile(1920, 1080, 30, True)
+    # Remove stale backup that might confuse 剪映
+    bak_path = os.path.join(draft_path, 'draft_info.json.bak')
+    if os.path.exists(bak_path):
+        os.remove(bak_path)
 
-    script.add_track(draft.TrackType.video, track_name='images')
-    script.add_track(draft.TrackType.audio, track_name='voice')
-    script.add_track(draft.TrackType.text, track_name='subtitles')
+    # Copy structural files from template if available
+    if os.path.isdir(_TEMPLATE_DIR):
+        _copy_structural_files(_TEMPLATE_DIR, draft_path)
 
-    current_time_us = 0
-
-    for seg in segments:
-        audio_file = os.path.join(args.audio, os.path.basename(seg.get('audioPath', '')))
-        image_file = os.path.join(args.images, os.path.basename(seg.get('imagePath', '')))
-
-        seg_duration_us = int(seg.get('audioDuration', 10) * 1_000_000)
-
-        # Copy and add audio
-        audio_material = None
-        if os.path.exists(audio_file):
-            dst_audio = os.path.join(resources_dir, os.path.basename(audio_file))
-            shutil.copy2(audio_file, dst_audio)
-
-            audio_material = draft.AudioMaterial(dst_audio)
-            script.add_material(audio_material)
-            if audio_material.duration:
-                seg_duration_us = audio_material.duration
-
-            audio_seg = draft.AudioSegment(
-                audio_material,
-                trange(current_time_us, seg_duration_us),
-                volume=0.8,
-            )
-            script.add_segment(audio_seg, track_name='voice')
-
-        # Copy and add image
-        if os.path.exists(image_file):
-            dst_img = os.path.join(resources_dir, os.path.basename(image_file))
-            shutil.copy2(image_file, dst_img)
-
-            img_material = draft.VideoMaterial(dst_img)
-            script.add_material(img_material)
-
-            img_seg = draft.VideoSegment(
-                img_material,
-                trange(current_time_us, seg_duration_us),
-            )
-            img_seg.add_animation(IntroType.向上滑动)
-            script.add_segment(img_seg, track_name='images')
-
-        # Subtitle
-        content = seg.get('content', '')
-        text_seg = draft.TextSegment(
-            content,
-            trange(current_time_us, seg_duration_us),
-            style=TextStyle(
-                size=4.0,
-                color=(1.0, 1.0, 1.0),
-                align=1,
-                auto_wrapping=True,
-                max_line_width=0.85,
-            ),
-        )
-        script.add_segment(text_seg, track_name='subtitles')
-
-        current_time_us += seg_duration_us
-
-    # Save draft_content.json
-    draft_path = os.path.join(args.output, 'draft_content.json')
-    script.dump(draft_path)
-
-    print(json.dumps({'success': True, 'draftPath': args.output}))
+    print(json.dumps({'success': True, 'draftPath': draft_path}))
     sys.exit(0)
+
+
+def _copy_structural_files(template_dir, draft_path):
+    """Copy structural files from a 剪映 template that are not content files."""
+    skip_names = {'draft_info.json', 'draft_info.json.bak', 'draft_content.json',
+                  'draft_meta_info.json', 'Resources', '.backup'}
+    for name in os.listdir(template_dir):
+        if name in skip_names or name.startswith('.'):
+            continue
+        src = os.path.join(template_dir, name)
+        dst = os.path.join(draft_path, name)
+        if os.path.isdir(src):
+            if not os.path.exists(dst):
+                shutil.copytree(src, dst)
+        else:
+            if not os.path.exists(dst):
+                shutil.copy2(src, dst)
 
 
 if __name__ == '__main__':

@@ -8,6 +8,8 @@ const emit = defineEmits<{
 
 const name = ref('')
 const supplementary = ref('')
+const intro = ref('')
+const outro = ref('')
 const error = ref('')
 const submitting = ref(false)
 
@@ -19,7 +21,12 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const res = await api.createProject(name.value.trim(), supplementary.value.trim())
+    const res = await api.createProject(
+      name.value.trim(),
+      supplementary.value.trim(),
+      intro.value.trim() || undefined,
+      outro.value.trim() || undefined,
+    )
     if (res.success) {
       emit('created', res.data)
     } else {
@@ -35,7 +42,7 @@ async function submit() {
 
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" @click.self="emit('close')">
-    <div class="w-full max-w-md bg-gray-900 rounded-2xl border border-gray-800 p-6">
+    <div class="w-full max-w-lg bg-gray-900 rounded-2xl border border-gray-800 p-6">
       <h2 class="text-lg font-semibold mb-4">新建项目</h2>
       <div class="mb-4">
         <label class="block text-sm text-gray-400 mb-1">人物名称 <span class="text-red-400">*</span></label>
@@ -51,6 +58,22 @@ async function submit() {
           v-model="supplementary" rows="2"
           class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500 resize-none"
           placeholder="例如：重点讲他的创业经历"
+        />
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm text-gray-400 mb-1">开场白（选填，{name} 替换为人物名）</label>
+        <input
+          v-model="intro" type="text"
+          class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500"
+          placeholder="大家好，这里是云深不知史，今天我们来讲述{name}"
+        />
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm text-gray-400 mb-1">结束语（选填）</label>
+        <input
+          v-model="outro" type="text"
+          class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500"
+          placeholder="今天的视频就到这里，欢迎点赞收藏我们下次再见"
         />
       </div>
       <p v-if="error" class="text-red-400 text-sm mb-4">{{ error }}</p>

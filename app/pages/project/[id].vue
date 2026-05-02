@@ -117,13 +117,13 @@ async function redoStage() {
 
         <!-- Stage: images -->
         <template v-if="currentStage === 'images'">
-          <div v-if="!segments.some(s => s.imagePath)" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center mb-4">
-            <p class="text-gray-400 mb-4">点击按钮开始为每段文案生成配图</p>
+          <div v-if="!segments.every(s => (s.imagePaths || []).length >= (s.imagePrompts || []).length)" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center mb-4">
+            <p class="text-gray-400 mb-4">点击按钮开始为每段文案生成配图（约30秒一张）</p>
             <button class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-medium transition-colors disabled:opacity-50" :disabled="generating" @click="generateImages">
               {{ generating ? '生成中...' : '开始生成所有图片' }}
             </button>
           </div>
-          <ImagesStage :segments="segments" :project-id="project.id" :progress="store.segProgress" @regenerate="(idx: number) => store.regenerateImage(idx)" />
+          <ImagesStage :segments="segments" :project-id="project.id" :progress="store.imgProgress" @regenerate="(idx: number) => store.regenerateImage(idx)" />
         </template>
 
         <!-- Stage: audio -->
@@ -134,7 +134,7 @@ async function redoStage() {
               {{ generating ? '生成中...' : '开始生成所有音频' }}
             </button>
           </div>
-          <AudioStage :segments="segments" :project-id="project.id" :progress="store.segProgress" @regenerate="(idx: number) => store.regenerateAudio(idx)" />
+          <AudioStage :segments="segments" :project-id="project.id" :progress="store.imgProgress" @regenerate="(idx: number) => store.regenerateAudio(idx)" />
         </template>
 
         <!-- Stage: draft -->
@@ -147,7 +147,7 @@ async function redoStage() {
           </div>
         </template>
 
-        <ScriptStage v-if="currentStage === 'script'" :segments="segments" :project-id="project.id" @refresh="store.fetchProject(project.id)" />
+        <ScriptStage v-if="currentStage === 'script'" :segments="segments" :project-id="project.id" :style-prompt="store.stylePrompt" @refresh="store.fetchProject(project.id)" />
 
         <div v-if="currentStage === 'done'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
           <p class="text-green-400 text-lg mb-2">草稿生成完毕</p>

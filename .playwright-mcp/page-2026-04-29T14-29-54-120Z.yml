@@ -1,0 +1,33 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e58]:
+        - generic [ref=e59]:
+          - link "← 返回" [ref=e60] [cursor=pointer]:
+            - /url: /
+          - heading "李白" [level=1] [ref=e61]
+          - generic [ref=e62]: new
+        - generic [ref=e63]:
+          - navigation [ref=e64]:
+            - generic [ref=e65]: 准备
+            - generic [ref=e66]: 文案
+            - generic [ref=e67]: 图片
+            - generic [ref=e68]: 音频
+            - generic [ref=e69]: 草稿
+            - generic [ref=e70]: 完成
+          - generic [ref=e72]:
+            - paragraph [ref=e73]: 点击按钮开始生成介绍文案
+            - button "开始生成文案" [ref=e74] [cursor=pointer]
+  - generic:
+    - img
+  - generic [ref=e32]:
+    - button "Toggle Nuxt DevTools" [ref=e33] [cursor=pointer]:
+      - img [ref=e34]
+    - generic "Page load time" [ref=e37]:
+      - generic [ref=e38]: "20"
+      - generic [ref=e39]: ms
+    - button "Toggle Component Inspector" [ref=e41] [cursor=pointer]:
+      - img [ref=e42]

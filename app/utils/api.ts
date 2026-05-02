@@ -21,10 +21,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<ApiRespon
 export const api = {
   listProjects: () => request<any[]>('/projects'),
 
-  createProject: (name: string, supplementary: string) =>
+  createProject: (name: string, supplementary: string, intro?: string, outro?: string) =>
     request<any>('/projects', {
       method: 'POST',
-      body: JSON.stringify({ name, supplementary }),
+      body: JSON.stringify({ name, supplementary, intro, outro }),
     }),
 
   getProject: (id: string) => request<any>(`/projects/${id}`),

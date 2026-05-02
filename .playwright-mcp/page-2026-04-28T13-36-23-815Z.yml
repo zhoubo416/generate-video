@@ -1,0 +1,63 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "人物介绍视频生成器" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - heading "我的项目" [level=1] [ref=e9]
+          - button "新建项目" [ref=e10] [cursor=pointer]
+        - generic [ref=e11]:
+          - link "白起 audio 2026/4/28" [ref=e12] [cursor=pointer]:
+            - /url: /project/0d61e173-786c-4291-bfdf-445023714906
+            - heading "白起" [level=2] [ref=e13]
+            - generic [ref=e14]:
+              - generic [ref=e15]: audio
+              - generic [ref=e16]: 2026/4/28
+          - link "徐霞客 images 2026/4/28" [ref=e17] [cursor=pointer]:
+            - /url: /project/4099bf7b-9c11-4a65-a978-1e2d7f809183
+            - heading "徐霞客" [level=2] [ref=e18]
+            - generic [ref=e19]:
+              - generic [ref=e20]: images
+              - generic [ref=e21]: 2026/4/28
+          - link "徐霞客 audio 2026/4/28" [ref=e22] [cursor=pointer]:
+            - /url: /project/4b95e57b-6489-4b7d-a78f-3a2956f3d987
+            - heading "徐霞客" [level=2] [ref=e23]
+            - generic [ref=e24]:
+              - generic [ref=e25]: audio
+              - generic [ref=e26]: 2026/4/28
+          - link "GuardTest script 2026/4/28" [ref=e27] [cursor=pointer]:
+            - /url: /project/70bfa2a9-6c62-410a-92c8-78e9a7684da9
+            - heading "GuardTest" [level=2] [ref=e28]
+            - generic [ref=e29]:
+              - generic [ref=e30]: script
+              - generic [ref=e31]: 2026/4/28
+          - link "DetailTest new 2026/4/28" [ref=e32] [cursor=pointer]:
+            - /url: /project/9dc54835-4c33-4381-a8a2-4c963b4cc361
+            - heading "DetailTest" [level=2] [ref=e33]
+            - generic [ref=e34]:
+              - generic [ref=e35]: new
+              - generic [ref=e36]: 2026/4/28
+          - link "Test new 2026/4/28" [ref=e37] [cursor=pointer]:
+            - /url: /project/f1bdf261-0962-4aa1-bc7f-0f59b1ee4ce1
+            - heading "Test" [level=2] [ref=e38]
+            - generic [ref=e39]:
+              - generic [ref=e40]: new
+              - generic [ref=e41]: 2026/4/28
+          - link "test new 2026/4/28" [ref=e42] [cursor=pointer]:
+            - /url: /project/3d3a312a-00ec-4ed0-afe7-055dab917c86
+            - heading "test" [level=2] [ref=e43]
+            - generic [ref=e44]:
+              - generic [ref=e45]: new
+              - generic [ref=e46]: 2026/4/28
+  - generic:
+    - img
+  - generic [ref=e47]:
+    - button "Toggle Nuxt DevTools" [ref=e48] [cursor=pointer]:
+      - img [ref=e49]
+    - generic "Page load time" [ref=e52]:
+      - generic [ref=e53]: "3"
+      - generic [ref=e54]: ms
+    - button "Toggle Component Inspector" [ref=e56] [cursor=pointer]:
+      - img [ref=e57]
