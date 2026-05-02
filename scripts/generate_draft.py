@@ -211,19 +211,6 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
     return script, None
 
 
-def _fix_media_paths(json_path, draft_dir):
-    """Replace absolute paths under draft_dir with relative paths."""
-    if not os.path.exists(json_path):
-        return
-    draft_dir = os.path.abspath(draft_dir) + os.sep
-    with open(json_path, 'r', encoding='utf-8') as f:
-        text = f.read()
-    # Replace all occurrences of the absolute draft dir prefix
-    text = text.replace(draft_dir, '')
-    with open(json_path, 'w', encoding='utf-8') as f:
-        f.write(text)
-
-
 def _fix_draft_root(draft_dir):
     """Set draft_root_path in draft_meta_info.json so 剪映 resolves relative media paths."""
     meta_path = os.path.join(draft_dir, 'draft_meta_info.json')
@@ -267,14 +254,7 @@ def main():
     draft_info_path = os.path.join(draft_path, 'draft_info.json')
     script.dump(draft_info_path)
 
-    # Post-process: replace absolute paths with relative paths so 剪映 can
-    # resolve media files regardless of machine or directory location
-    _fix_media_paths(draft_info_path, draft_path)
-    draft_content_path = os.path.join(draft_path, 'draft_content.json')
-    if os.path.exists(draft_content_path):
-        _fix_media_paths(draft_content_path, draft_path)
-
-    # Set draft_root_path so 剪映 knows where to resolve relative paths from
+    # Ensure draft_root_path is set so 剪映 can resolve media file paths
     _fix_draft_root(draft_path)
 
     # Remove stale backup that might confuse 剪映
@@ -283,8 +263,9 @@ def main():
         os.remove(bak_path)
 
     # Copy structural files from template if available
-    if os.path.isdir(_TEMPLATE_DIR):
-        _copy_structural_files(_TEMPLATE_DIR, draft_path)
+    # Note: skip if draft works without them — template may be from incompatible 剪映 version
+    # if os.path.isdir(_TEMPLATE_DIR):
+    #     _copy_structural_files(_TEMPLATE_DIR, draft_path)
 
     print(json.dumps({'success': True, 'draftPath': draft_path}))
     sys.exit(0)
