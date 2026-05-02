@@ -35,6 +35,12 @@ export const api = {
       body: JSON.stringify(script),
     }),
 
+  updateSegment: (id: string, segIndex: number, updates: any) =>
+    request(`/projects/${id}/script/${segIndex}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    }),
+
   updateStatus: (id: string, status: string) =>
     request(`/projects/${id}/status`, {
       method: 'PUT',
