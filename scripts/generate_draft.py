@@ -224,6 +224,20 @@ def _fix_media_paths(json_path, draft_dir):
         f.write(text)
 
 
+def _fix_draft_root(draft_dir):
+    """Set draft_root_path in draft_meta_info.json so 剪映 resolves relative media paths."""
+    meta_path = os.path.join(draft_dir, 'draft_meta_info.json')
+    if not os.path.exists(meta_path):
+        return
+    draft_dir = os.path.abspath(draft_dir)
+    with open(meta_path, 'r', encoding='utf-8') as f:
+        meta = json.load(f)
+    meta['draft_root_path'] = draft_dir
+    meta['draft_fold_path'] = draft_dir
+    with open(meta_path, 'w', encoding='utf-8') as f:
+        json.dump(meta, f, indent='\t', ensure_ascii=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Generate JianYing draft')
     parser.add_argument('--script', required=True, help='Path to script.json')
@@ -259,6 +273,9 @@ def main():
     draft_content_path = os.path.join(draft_path, 'draft_content.json')
     if os.path.exists(draft_content_path):
         _fix_media_paths(draft_content_path, draft_path)
+
+    # Set draft_root_path so 剪映 knows where to resolve relative paths from
+    _fix_draft_root(draft_path)
 
     # Remove stale backup that might confuse 剪映
     bak_path = os.path.join(draft_path, 'draft_info.json.bak')
