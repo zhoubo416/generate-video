@@ -173,7 +173,7 @@ async function redoStage() {
               {{ generating ? '生成中...' : '开始生成所有图片' }}
             </button>
           </div>
-          <ImagesStage :segments="segments" :project-id="project.id" :progress="store.imgProgress" @regenerate="(idx: number) => store.regenerateImage(idx)" />
+          <ImagesStage :segments="segments" :project-id="project.id" :progress="store.imgProgress" @regenerate="(idx: number) => store.regenerateImage(idx)" @refresh="store.fetchProject(project!.id)" />
         </template>
 
         <!-- Stage: audio -->
