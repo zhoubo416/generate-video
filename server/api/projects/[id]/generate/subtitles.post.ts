@@ -1,4 +1,4 @@
-import { getScript } from '~~/server/utils/projectStore'
+import { getScript, audioDir } from '~~/server/utils/projectStore'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -9,37 +9,52 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Script not found' })
   }
 
-  // Split content into sentences, allocating time proportionally by char count
+  const { parseFile } = await import('music-metadata')
+
+  // Get actual audio file durations for each segment
+  const segDurations: number[] = []
+  for (const seg of script.segments) {
+    if (seg.audioPath) {
+      try {
+        const audioFile = path.join(audioDir(id), path.basename(seg.audioPath))
+        const meta = await parseFile(audioFile)
+        segDurations.push(meta.format.duration || seg.audioDuration || estimateDuration(seg.content?.length || 0))
+      } catch {
+        segDurations.push(seg.audioDuration || estimateDuration(seg.content?.length || 0))
+      }
+    } else {
+      segDurations.push(seg.audioDuration || estimateDuration(seg.content?.length || 0))
+    }
+  }
+
+  // Build SRT with actual audio durations
   const srtLines: string[] = []
   let index = 1
-  let currentTime = 0 // seconds
+  let currentTime = 0
 
-  for (const seg of script.segments) {
+  for (let si = 0; si < script.segments.length; si++) {
+    const seg = script.segments[si]
     const content = seg.content || ''
-    const duration = seg.audioDuration || estimateDuration(content.length)
+    const duration = segDurations[si]
 
-    // Split by Chinese sentence-ending punctuation, keeping the punctuation with the sentence
+    if (duration <= 0 || !content.trim()) continue
+
+    // Split by Chinese sentence-ending punctuation
     const rawSentences = content.split(/(?<=[。！？；\n])/g).filter(s => s.trim())
-
     if (rawSentences.length === 0) continue
 
-    // Calculate total chars for proportional timing
     const totalChars = rawSentences.reduce((sum, s) => sum + s.length, 0)
     if (totalChars === 0) continue
 
     for (const sentence of rawSentences) {
       const trimmed = sentence.trim()
       if (!trimmed) continue
-      // 1-2 char punctuation-only fragments get merged with previous sentence
       if (trimmed.length <= 2 && /^[。！？；，、\s]+$/.test(trimmed)) continue
 
-      // Proportional duration for this sentence
       const sentenceDuration = (trimmed.length / totalChars) * duration
-
       const start = formatSrtTime(currentTime)
       const end = formatSrtTime(currentTime + sentenceDuration)
 
-      // Clean up: remove newlines within a sentence
       const cleanText = trimmed.replace(/\n+/g, '').trim()
       if (!cleanText) continue
 
@@ -55,7 +70,6 @@ export default defineEventHandler(async (event) => {
 
   const srtContent = srtLines.join('\n')
 
-  // Write to project dir
   const { projectDirPath } = await import('~~/server/utils/projectStore')
   const dir = projectDirPath(id)
   await fs.mkdir(dir, { recursive: true })
@@ -65,7 +79,6 @@ export default defineEventHandler(async (event) => {
 })
 
 function estimateDuration(charCount: number): number {
-  // ~4 chars per second for Chinese TTS
   return Math.max(charCount / 4, 1)
 }
 
