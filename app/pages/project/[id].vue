@@ -3,14 +3,27 @@ import { useProjectStore } from '~/stores/project'
 
 const route = useRoute()
 const store = useProjectStore()
-const { project, segments, loading, currentStage, canAdvance } = storeToRefs(store)
+const { project, segments, loading, currentStage, canAdvance, outline } = storeToRefs(store)
 
 const generating = ref(false)
 const error = ref('')
+const hookType = ref('撕裂型')
 
 onMounted(() => {
   store.fetchProject(route.params.id as string)
 })
+
+async function generateOutline() {
+  generating.value = true
+  error.value = ''
+  try {
+    await store.generateOutline(hookType.value)
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    generating.value = false
+  }
+}
 
 async function generateScript() {
   generating.value = true
@@ -66,7 +79,7 @@ async function generateDraft() {
 
 async function advance() {
   const stageMap: Record<string, string> = {
-    new: 'script', script: 'images', images: 'audio', audio: 'draft', draft: 'done',
+    new: 'outline', outline: 'script', script: 'images', images: 'audio', audio: 'draft', draft: 'done',
   }
   const next = stageMap[currentStage.value]
   if (next) await store.updateStatus(next)
@@ -74,7 +87,8 @@ async function advance() {
 
 async function redoStage() {
   switch (currentStage.value) {
-    case 'new': await generateScript(); break
+    case 'new': await generateOutline(); break
+    case 'outline': await generateOutline(); break
     case 'script': await generateScript(); break
     case 'images': await generateImages(); break
     case 'audio': await generateAudio(); break
@@ -106,12 +120,19 @@ async function redoStage() {
 
       <div class="flex-1 min-w-0">
         <div v-if="currentStage === 'new'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
-          <p class="text-gray-400 mb-4">点击按钮开始生成介绍文案</p>
+          <p class="text-gray-400 mb-4">选择钩子类型，点击按钮生成九幕叙事纲要</p>
+          <div class="flex justify-center gap-3 mb-4">
+            <button v-for="ht in ['翻案型', '撕裂型', '谜团型', '代言型']" :key="ht"
+              class="px-3 py-1.5 rounded-lg text-sm transition-colors"
+              :class="hookType === ht ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-gray-200'"
+              @click="hookType = ht"
+            >{{ ht }}</button>
+          </div>
           <button
             class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-medium transition-colors disabled:opacity-50"
-            :disabled="generating" @click="generateScript"
+            :disabled="generating" @click="generateOutline"
           >
-            {{ generating ? '生成中...' : '开始生成文案' }}
+            {{ generating ? '生成中...' : '开始生成纲要' }}
           </button>
         </div>
 
@@ -146,6 +167,8 @@ async function redoStage() {
             </button>
           </div>
         </template>
+
+        <OutlineStage v-if="currentStage === 'outline'" :outline="outline" :project-id="project.id" @refresh="store.fetchProject(project.id)" />
 
         <ScriptStage v-if="currentStage === 'script'" :segments="segments" :project-id="project.id" :style-prompt="store.stylePrompt" @refresh="store.fetchProject(project.id)" />
 
