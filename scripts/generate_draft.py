@@ -18,8 +18,8 @@ _TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'draft_
 _SUB_DURATION_US = 10_000_000  # show each subtitle chunk for ~10 seconds
 _SUB_MAX_CHARS = 28            # max characters per subtitle chunk
 
-# Image display settings
-_IMG_MIN_SLIVER_US = 2_000_000  # if remaining time < 2s, merge into previous image
+# Image display: each image corresponds to ~30s of spoken text (matching LLM prompt)
+_IMG_PERIOD_US = 30_000_000
 
 
 def _split_text_into_chunks(text):
@@ -113,7 +113,8 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
                 audio_material, trange(current_time_us, seg_duration_us), volume=0.8,
             ), track_name='voice')
 
-        # Images: each segment's images evenly split the segment duration
+        # Images: each image corresponds to ~30s of text (matching prompt "按30秒口播配一张")
+        # Play each image once in order, no cycling. Last image extends to fill remaining time.
         image_paths = seg.get('imagePaths', []) or []
         if not image_paths:
             single_path = seg.get('imagePath', '')
@@ -122,23 +123,21 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
 
         num_images = len(image_paths)
         if num_images > 0:
-            per_img_dur = seg_duration_us // num_images
             seg_img_start = current_time_us
             prev_img_seg = None
 
             for img_idx, img_path in enumerate(image_paths):
-                # Last image gets any remaining time (rounding compensation)
-                if img_idx == num_images - 1:
-                    this_img_dur = (current_time_us + seg_duration_us) - seg_img_start
-                else:
-                    this_img_dur = per_img_dur
-
-                if this_img_dur <= 0:
+                remaining = (current_time_us + seg_duration_us) - seg_img_start
+                if remaining <= 0:
                     break
 
-                # If almost no time left, merge into previous image
-                if this_img_dur < _IMG_MIN_SLIVER_US and prev_img_seg is not None:
-                    prev_img_seg.target_timerange.duration += this_img_dur
+                # Last image gets all remaining time (can be much longer than _IMG_PERIOD_US)
+                if img_idx == num_images - 1:
+                    this_img_dur = remaining
+                else:
+                    this_img_dur = min(_IMG_PERIOD_US, remaining)
+
+                if this_img_dur <= 0:
                     break
 
                 img_rel_path = os.path.basename(img_path)
@@ -156,7 +155,7 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
                     # Gentle fade-in animation
                     img_seg.add_animation(IntroType.渐显)
 
-                    # Ken Burns: slow zoom proportional to display duration
+                    # Ken Burns: slow zoom
                     zoom_end = 1.08 if this_img_dur < 15_000_000 else 1.12
                     img_seg.add_keyframe(KeyframeProperty.uniform_scale, 0, 1.0)
                     img_seg.add_keyframe(KeyframeProperty.uniform_scale, this_img_dur, zoom_end)
