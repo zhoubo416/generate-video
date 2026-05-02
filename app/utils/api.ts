@@ -53,6 +53,9 @@ export const api = {
       body: JSON.stringify(outline),
     }),
 
+  generateSubtitles: (id: string) =>
+    request<any>(`/projects/${id}/generate/subtitles`, { method: 'POST' }),
+
   generateScript: (id: string) =>
     request<any>(`/projects/${id}/generate/script`, { method: 'POST' }),
 

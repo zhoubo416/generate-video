@@ -80,6 +80,31 @@ async function generateDraft() {
   finally { generating.value = false }
 }
 
+async function generateSubtitles() {
+  generating.value = true
+  error.value = ''
+  try {
+    const { api } = await import('~/utils/api')
+    const res = await api.generateSubtitles(project.value!.id)
+    if (res.success) {
+      // Trigger download
+      const blob = new Blob([res.data.content], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${project.value!.name}_字幕.srt`
+      a.click()
+      URL.revokeObjectURL(url)
+    } else {
+      error.value = res.error || '字幕生成失败'
+    }
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    generating.value = false
+  }
+}
+
 async function advance() {
   const stageMap: Record<string, string> = {
     new: 'outline', outline: 'script', script: 'images', images: 'audio', audio: 'draft', draft: 'done',
@@ -160,14 +185,22 @@ async function redoStage() {
             </button>
           </div>
           <AudioStage :segments="segments" :project-id="project.id" :progress="store.imgProgress" @regenerate="(idx: number) => store.regenerateAudio(idx)" />
+          <div class="mt-4 text-center">
+            <button class="px-4 py-2 border border-gray-700 hover:border-gray-500 rounded-lg text-gray-300 transition-colors text-sm disabled:opacity-50" :disabled="generating" @click="generateSubtitles">
+              {{ generating ? '生成中...' : '下载字幕 (SRT)' }}
+            </button>
+          </div>
         </template>
 
         <!-- Stage: draft -->
         <template v-if="currentStage === 'draft'">
           <DraftStage :project-id="project.id" />
-          <div class="mt-4 text-center">
+          <div class="mt-4 text-center flex gap-3 justify-center">
             <button class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-medium transition-colors disabled:opacity-50" :disabled="generating" @click="generateDraft">
               {{ generating ? '生成中...' : '生成剪映草稿' }}
+            </button>
+            <button class="px-4 py-2 border border-gray-700 hover:border-gray-500 rounded-lg text-gray-300 transition-colors text-sm disabled:opacity-50" :disabled="generating" @click="generateSubtitles">
+              下载字幕
             </button>
           </div>
         </template>
