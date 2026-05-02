@@ -156,7 +156,7 @@ export async function generateActContent(
 - 道具、服饰、建筑必须符合人物所处朝代和身份
 - 引文必须是真实存在的原文（可做白话转译），不得杜撰
 
-按照指定字数生成文案。按30秒口播配一张英文prompt，每张prompt须描述符合人物所处朝代的服饰、建筑、器物。
+按照指定字数生成文案。按30秒口播配一张英文prompt，每张prompt须描述符合人物所处朝代的服饰、建筑、器物。prompt中避免出现文字、字母、书法等元素。
 严格输出JSON，不要额外文字。
 
 JSON格式：
@@ -269,6 +269,7 @@ async function _callDeepSeek(systemPrompt: string, userPrompt: string): Promise<
 }
 
 export async function generateImage(prompt: string): Promise<ArrayBuffer> {
+  const cleanPrompt = `${prompt}, no text, no letters, no calligraphy, no watermarks, no subtitles`
   const res = await retryFetch(`${ARK_BASE}/images/generations`, {
     method: 'POST',
     headers: {
@@ -277,7 +278,7 @@ export async function generateImage(prompt: string): Promise<ArrayBuffer> {
     },
     body: JSON.stringify({
       model: getImageModel(),
-      prompt,
+      prompt: cleanPrompt,
       n: 1,
       size: '2560x1440',
       response_format: 'b64_json',
