@@ -94,7 +94,7 @@ export async function generateNineActOutline(
   "emotionalCurve": "情绪曲线预设描述",
   "coreImagery": "贯穿全篇的核心意象",
   "totalWordCount": 8000,
-  "stylePrompt": "",
+  "stylePrompt": "（必须保持空字符串，不填任何内容）",
   "consistentElements": {
     "fixedTitle": "统一称谓",
     "personalityKeywords": ["关键词1", "关键词2"],

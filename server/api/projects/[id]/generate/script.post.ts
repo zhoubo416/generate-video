@@ -85,9 +85,7 @@ export default defineEventHandler(async (event) => {
     // Add intro segment at the beginning
     const personName = outline?.personName || project.name
     const introText = (project.intro || '').replace(/\{name\}/g, personName) || `大家好，这里是云深不知史，今天我们来讲述${personName}`
-    const introDefaultPrompt = outline?.stylePrompt
-      ? [`Ancient Chinese scroll painting opening scene, ${outline.stylePrompt}, misty mountains at dawn, golden sunlight`]
-      : ['Ancient Chinese scroll painting opening scene, misty mountains at dawn, golden sunlight breaking through clouds, traditional gongbi style, silk scroll texture']
+    const introDefaultPrompt = ['Ancient Chinese scroll painting opening scene, misty mountains at dawn, golden sunlight breaking through clouds, traditional gongbi style, silk scroll texture, no text']
     const introSeg = {
       index: 0,
       title: '开场',
@@ -102,9 +100,7 @@ export default defineEventHandler(async (event) => {
 
     // Add outro segment at the end
     const outroText = project.outro || '今天的视频就到这里，欢迎点赞收藏我们下次再见'
-    const outroDefaultPrompt = outline?.stylePrompt
-      ? [`Ancient Chinese scroll painting closing scene, ${outline.stylePrompt}, sunset over serene mountains, ink wash clouds`]
-      : ['Ancient Chinese scroll painting closing scene, sunset over serene mountains, ink wash clouds, calligraphy brush resting on an inkstone, traditional gongbi style']
+    const outroDefaultPrompt = ['Ancient Chinese scroll painting closing scene, sunset over serene mountains, ink wash clouds, calligraphy brush resting on an inkstone, traditional gongbi style, no text']
     const outroSeg = {
       index: 0,
       title: '结尾',
