@@ -111,7 +111,7 @@ Reads `outline.json` as context. Two code paths:
 - **Has outline:** Nine-act generation — iterate `outline.acts`, prompt each with `consistentElements + act data + previous act ending`. Then merge + add intro/outro segments.
 - **No outline (legacy):** Safety net. Call `generateChapter()` in a loop with topic prompts constructed directly from `project.name` and `project.supplementary`. Each call requests a self-contained chapter; the `coveredTopics` list prevents repetition. This path should rarely trigger — normally all projects have an outline before script generation.
 
-**Error handling:** If any act fails mid-generation, all previously generated acts are preserved, and the error is returned with `partialSegments`. The user can retry — acts with content are skipped.
+**Error handling:** If any act fails mid-generation, the error is logged and generation continues with remaining acts. Partial results (all successfully generated segments) are preserved and returned. Failed acts leave gaps; user can regenerate the entire script to retry.
 
 ### `GET /api/projects/[id]` (modified)
 
