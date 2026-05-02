@@ -41,6 +41,18 @@ export const api = {
       body: JSON.stringify({ status }),
     }),
 
+  generateOutline: (id: string, hookType: string) =>
+    request<any>(`/projects/${id}/generate/outline`, {
+      method: 'POST',
+      body: JSON.stringify({ hookType }),
+    }),
+
+  updateOutline: (id: string, outline: any) =>
+    request(`/projects/${id}/outline`, {
+      method: 'PUT',
+      body: JSON.stringify(outline),
+    }),
+
   generateScript: (id: string) =>
     request<any>(`/projects/${id}/generate/script`, { method: 'POST' }),
 

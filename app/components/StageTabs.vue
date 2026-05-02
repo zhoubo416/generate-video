@@ -2,7 +2,7 @@
 defineProps<{ current: string; stageOrder: string[] }>()
 
 const labels: Record<string, string> = {
-  new: '准备', script: '文案', images: '图片', audio: '音频', draft: '草稿', done: '完成',
+  new: '准备', outline: '纲要', script: '文案', images: '图片', audio: '音频', draft: '草稿', done: '完成',
 }
 </script>
 
