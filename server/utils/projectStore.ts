@@ -9,7 +9,7 @@ export interface Project {
   supplementary: string
   intro: string
   outro: string
-  status: 'new' | 'script' | 'images' | 'audio' | 'draft' | 'done'
+  status: 'new' | 'outline' | 'script' | 'images' | 'audio' | 'draft' | 'done'
   createdAt: string
 }
 
@@ -30,11 +30,43 @@ export interface ProjectScript {
   segments: ScriptSegment[]
 }
 
+export interface OutlineAct {
+  index: number
+  title: string
+  narrativeTask: string
+  coreTopic: string
+  wordCount: number
+  historicalAnchor: string
+  storytellingFocus: string
+  visualPrompt?: string
+  nextHook: string
+}
+
+export interface ProjectOutline {
+  hookType: string
+  coreHook: string
+  personName: string
+  emotionalCurve: string
+  coreImagery: string
+  totalWordCount: number
+  stylePrompt: string
+  consistentElements: {
+    fixedTitle: string
+    personalityKeywords: string[]
+    贯穿Imagery: string
+    bannedWords: string[]
+    narratorPersona: string
+    chapterSpecifics: string
+  }
+  acts: OutlineAct[]
+}
+
 export const DEFAULT_STYLE_PROMPT = 'traditional Chinese gongbi painting style, Zhang Zeduan Along the River During Qingming Festival aesthetic, fine linework, light ink wash colors, panoramic composition, silk scroll texture, ancient Chinese scroll painting, subtle earth tones, historically accurate period clothing and architecture, handscroll format, flat perspective'
 
 function projectDir(id: string) { return path.join(DATA_ROOT, id) }
 function projectPath(id: string) { return path.join(projectDir(id), 'project.json') }
 function scriptPath(id: string) { return path.join(projectDir(id), 'script.json') }
+function outlinePath(id: string) { return path.join(projectDir(id), 'outline.json') }
 
 function uuidv4(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -91,7 +123,7 @@ export async function updateProjectStatus(id: string, status: Project['status'])
   const project = await getProject(id)
   if (!project) return null
 
-  const order = ['new', 'script', 'images', 'audio', 'draft', 'done']
+  const order = ['new', 'outline', 'script', 'images', 'audio', 'draft', 'done']
   const currentIdx = order.indexOf(project.status)
   const targetIdx = order.indexOf(status)
 
@@ -126,6 +158,18 @@ export async function getScript(id: string): Promise<ProjectScript | null> {
 export async function saveScript(id: string, script: ProjectScript): Promise<void> {
   await fs.mkdir(projectDir(id), { recursive: true })
   await fs.writeFile(scriptPath(id), JSON.stringify(script, null, 2))
+}
+
+export async function getOutline(id: string): Promise<ProjectOutline | null> {
+  try {
+    const raw = await fs.readFile(outlinePath(id), 'utf-8')
+    return JSON.parse(raw)
+  } catch { return null }
+}
+
+export async function saveOutline(id: string, outline: ProjectOutline): Promise<void> {
+  await fs.mkdir(projectDir(id), { recursive: true })
+  await fs.writeFile(outlinePath(id), JSON.stringify(outline, null, 2))
 }
 
 export async function updateSegment(
