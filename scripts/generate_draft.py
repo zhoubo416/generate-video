@@ -101,9 +101,11 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
         else:
             audio_file = ''
         if audio_file and os.path.exists(audio_file):
-            dst_audio = os.path.join(resources_dir, os.path.basename(audio_file))
+            audio_basename = os.path.basename(audio_file)
+            dst_audio = os.path.join(resources_dir, audio_basename)
             shutil.copy2(audio_file, dst_audio)
-            audio_material = draft.AudioMaterial(dst_audio)
+            # Use relative path so 剪映 can resolve on any machine
+            audio_material = draft.AudioMaterial(os.path.join('Resources', audio_basename))
             script.add_material(audio_material)
             if audio_material.duration:
                 seg_duration_us = audio_material.duration
@@ -141,9 +143,11 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
                 src_img = os.path.join(images_dir, img_rel_path)
 
                 if os.path.exists(src_img):
-                    dst_img = os.path.join(resources_dir, os.path.basename(src_img))
+                    img_basename = os.path.basename(src_img)
+                    dst_img = os.path.join(resources_dir, img_basename)
                     shutil.copy2(src_img, dst_img)
-                    img_material = draft.VideoMaterial(dst_img)
+                    # Use relative path so 剪映 can resolve on any machine
+                    img_material = draft.VideoMaterial(os.path.join('Resources', img_basename))
                     script.add_material(img_material)
                     img_seg = draft.VideoSegment(img_material, trange(seg_img_start, this_img_dur))
 

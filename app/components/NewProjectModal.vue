@@ -65,7 +65,7 @@ async function submit() {
         <input
           v-model="intro" type="text"
           class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500"
-          placeholder="大家好，这里是云深不知史，今天我们来讲述{name}"
+          placeholder="大家好，这里是云深不知史，今天我们来讲{name}"
         />
       </div>
       <div class="mb-4">
