@@ -1,5 +1,5 @@
-import { getProject, saveScript } from '~~/server/utils/projectStore'
-import { generateOutline, generateChapter } from '~~/server/utils/volcengine'
+import { getProject, saveScript, saveOutline } from '~~/server/utils/projectStore'
+import { generateNineActOutline, generateActContent } from '~~/server/utils/volcengine'
 import type { ProjectScript } from '~~/server/utils/projectStore'
 
 export default defineEventHandler(async (event) => {
@@ -10,19 +10,21 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // Step 1: Generate outline
-    const outline = await generateOutline(project.name, project.supplementary)
-    const chapters = outline.chapters || []
+    // Step 1: Generate nine-act outline
+    const outline = await generateNineActOutline(project.name, project.supplementary, 'unknown')
+    await saveOutline(id, outline)
+    const acts = outline.acts || []
 
-    // Step 2: Generate content + imagePrompts for each chapter
+    // Step 2: Generate content + imagePrompts for each act
     const allSegments: any[] = []
     let segIndex = 0
-    let prevEnding = ''
+    let previousActEnding: string | undefined
 
-    for (let ci = 0; ci < chapters.length; ci++) {
+    for (let ai = 0; ai < acts.length; ai++) {
       try {
-        const chapterResult = await generateChapter(chapters[ci], prevEnding || undefined)
-        const newSegs = (chapterResult.segments || []).filter((s: any) => (s.content || '').trim())
+        const act = acts[ai]
+        const actResult = await generateActContent(act, outline, previousActEnding)
+        const newSegs = (actResult.segments || []).filter((s: any) => (s.content || '').trim())
         for (const seg of newSegs) {
           allSegments.push({
             index: segIndex++,
@@ -35,13 +37,11 @@ export default defineEventHandler(async (event) => {
             audioDuration: 0,
           })
         }
-        // Pass last 100 chars of last segment as context for next chapter
-        if (newSegs.length > 0) {
-          const lastContent = newSegs[newSegs.length - 1].content || ''
-          prevEnding = lastContent.slice(-100)
-        }
-      } catch (chapErr: any) {
-        console.error(`Chapter ${ci} generation failed:`, chapErr.message)
+        // Track the ending of this act for continuity
+        const lastContent = newSegs.length > 0 ? newSegs[newSegs.length - 1].content : ''
+        previousActEnding = lastContent ? lastContent.slice(-200) : undefined
+      } catch (actErr: any) {
+        console.error(`Act ${ai} generation failed:`, actErr.message)
       }
     }
 
