@@ -120,7 +120,7 @@ async function redoStage() {
     </div>
 
     <div class="flex gap-6">
-      <StageTabs :current="currentStage" :stage-order="(store.stageOrder as unknown as string[])" class="shrink-0" />
+      <StageTabs :current="currentStage" :stage-order="(store.stageOrder as unknown as string[])" class="shrink-0" @select="async (stage) => { await store.updateStatus(stage); await store.fetchProject(project!.id) }" />
 
       <div class="flex-1 min-w-0">
         <div v-if="currentStage === 'new'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">

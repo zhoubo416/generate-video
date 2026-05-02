@@ -124,12 +124,7 @@ export async function updateProjectStatus(id: string, status: Project['status'])
   if (!project) return null
 
   const order = ['new', 'outline', 'script', 'images', 'audio', 'draft', 'done']
-  const currentIdx = order.indexOf(project.status)
-  const targetIdx = order.indexOf(status)
-
-  if (targetIdx <= currentIdx || targetIdx > currentIdx + 1) {
-    return null
-  }
+  if (!order.includes(status)) return null
 
   project.status = status
   await fs.writeFile(projectPath(id), JSON.stringify(project, null, 2))
