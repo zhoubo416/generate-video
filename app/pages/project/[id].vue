@@ -32,7 +32,10 @@ async function generateScript() {
     const { api } = await import('~/utils/api')
     const res = await api.generateScript(project.value!.id)
     if (res.success) {
-      await store.updateStatus('script')
+      // Only advance status if not already at script stage or beyond
+      if (project.value!.status === 'outline') {
+        await store.updateStatus('script')
+      }
       await store.fetchProject(project.value!.id)
     } else {
       error.value = res.error || '文案生成失败'
@@ -107,6 +110,7 @@ async function redoStage() {
       <h1 class="text-2xl font-semibold">{{ project.name }}</h1>
       <span class="px-2 py-0.5 rounded-full text-xs" :class="{
         'bg-blue-900 text-blue-300': currentStage === 'new',
+        'bg-indigo-900 text-indigo-300': currentStage === 'outline',
         'bg-yellow-900 text-yellow-300': currentStage === 'script',
         'bg-purple-900 text-purple-300': currentStage === 'images',
         'bg-green-900 text-green-300': currentStage === 'audio',
@@ -170,7 +174,16 @@ async function redoStage() {
 
         <OutlineStage v-if="currentStage === 'outline'" :outline="outline" :project-id="project.id" @refresh="store.fetchProject(project.id)" />
 
-        <ScriptStage v-if="currentStage === 'script'" :segments="segments" :project-id="project.id" :style-prompt="store.stylePrompt" @refresh="store.fetchProject(project.id)" />
+        <!-- Stage: script -->
+        <template v-if="currentStage === 'script'">
+          <div v-if="!segments || segments.length === 0" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center mb-4">
+            <p class="text-gray-400 mb-4">纲要已确认，点击按钮生成详细口播文案（约2-3分钟）</p>
+            <button class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-medium transition-colors disabled:opacity-50" :disabled="generating" @click="generateScript">
+              {{ generating ? '生成中...' : '开始生成文案' }}
+            </button>
+          </div>
+          <ScriptStage v-if="segments && segments.length > 0" :segments="segments" :project-id="project.id" :style-prompt="store.stylePrompt" @refresh="store.fetchProject(project.id)" />
+        </template>
 
         <div v-if="currentStage === 'done'" class="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
           <p class="text-green-400 text-lg mb-2">草稿生成完毕</p>
