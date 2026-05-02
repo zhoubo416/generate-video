@@ -104,8 +104,7 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
             audio_basename = os.path.basename(audio_file)
             dst_audio = os.path.join(resources_dir, audio_basename)
             shutil.copy2(audio_file, dst_audio)
-            # Use relative path so 剪映 can resolve on any machine
-            audio_material = draft.AudioMaterial(os.path.join('Resources', audio_basename))
+            audio_material = draft.AudioMaterial(dst_audio)
             script.add_material(audio_material)
             if audio_material.duration:
                 seg_duration_us = audio_material.duration
@@ -148,7 +147,7 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
                     dst_img = os.path.join(resources_dir, img_basename)
                     shutil.copy2(src_img, dst_img)
                     # Use relative path so 剪映 can resolve on any machine
-                    img_material = draft.VideoMaterial(os.path.join('Resources', img_basename))
+                    img_material = draft.VideoMaterial(dst_img)
                     script.add_material(img_material)
                     img_seg = draft.VideoSegment(img_material, trange(seg_img_start, this_img_dur))
 
@@ -212,6 +211,19 @@ def build_draft_content(script_data, images_dir, audio_dir, draft_path):
     return script, None
 
 
+def _fix_media_paths(json_path, draft_dir):
+    """Replace absolute paths under draft_dir with relative paths."""
+    if not os.path.exists(json_path):
+        return
+    draft_dir = os.path.abspath(draft_dir) + os.sep
+    with open(json_path, 'r', encoding='utf-8') as f:
+        text = f.read()
+    # Replace all occurrences of the absolute draft dir prefix
+    text = text.replace(draft_dir, '')
+    with open(json_path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Generate JianYing draft')
     parser.add_argument('--script', required=True, help='Path to script.json')
@@ -240,6 +252,13 @@ def main():
     # Also save draft_info.json (macOS 剪映 reads this file)
     draft_info_path = os.path.join(draft_path, 'draft_info.json')
     script.dump(draft_info_path)
+
+    # Post-process: replace absolute paths with relative paths so 剪映 can
+    # resolve media files regardless of machine or directory location
+    _fix_media_paths(draft_info_path, draft_path)
+    draft_content_path = os.path.join(draft_path, 'draft_content.json')
+    if os.path.exists(draft_content_path):
+        _fix_media_paths(draft_content_path, draft_path)
 
     # Remove stale backup that might confuse 剪映
     bak_path = os.path.join(draft_path, 'draft_info.json.bak')
